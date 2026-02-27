@@ -1,0 +1,145 @@
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator, Animated } from 'react-native';
+import { useState, useEffect, useRef } from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
+import { useCartStore } from '../store/useCartStore';
+import { printReceipt } from '../utils/printService';
+
+interface CheckoutModalProps {
+    visible: boolean;
+    onClose: () => void;
+}
+
+type Step = 'PaymentSelection' | 'Printing' | 'Success';
+
+export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) {
+    const { cart, getTotal, checkout } = useCartStore();
+    const [step, setStep] = useState<Step>('PaymentSelection');
+
+    // Scale animation for success icon
+    const scaleAnim = useRef(new Animated.Value(0)).current;
+
+    // Reset step when modal opens
+    useEffect(() => {
+        if (visible) {
+            setStep('PaymentSelection');
+            scaleAnim.setValue(0);
+        }
+    }, [visible]);
+
+    // Animate success icon when step changes
+    useEffect(() => {
+        if (step === 'Success') {
+            Animated.spring(scaleAnim, {
+                toValue: 1,
+                friction: 4,
+                tension: 40,
+                useNativeDriver: true
+            }).start();
+        }
+    }, [step]);
+
+    const handlePayment = async (mode: 'Cash' | 'UPI') => {
+        // Save current cart context before checkout clears it
+        const currentCart = [...cart];
+        const currentTotal = getTotal();
+
+        setStep('Printing');
+
+        // Execute checkout, which saves DB and clears cart, returning Sale ID
+        const saleId = checkout(mode);
+
+        if (saleId > 0) {
+            // Trigger Android system print Dialog via expo-print
+            await printReceipt(currentCart, currentTotal, mode, saleId);
+
+            // Once print dialog resolves natively, we show success
+            setStep('Success');
+            setTimeout(() => {
+                onClose();
+            }, 2500);
+        } else {
+            onClose();
+        }
+    };
+
+    if (!visible) return null;
+
+    return (
+        <Modal
+            animationType="fade"
+            transparent={true}
+            visible={visible}
+            onRequestClose={step === 'Printing' ? () => { } : onClose}
+        >
+            <View style={styles.overlay}>
+                <View style={styles.modalView}>
+
+                    {step === 'PaymentSelection' && (
+                        <View style={styles.content}>
+                            <View style={styles.header}>
+                                <Text style={styles.title}>પેમેન્ટ રીત પસંદ કરો</Text>
+                            </View>
+
+                            <Text style={styles.totalDisplay}>કુલ: ₹{getTotal().toFixed(2)}</Text>
+
+                            <View style={styles.btnRow}>
+                                <TouchableOpacity style={[styles.paymentBtn, styles.upiBtn]} onPress={() => handlePayment('UPI')}>
+                                    <MaterialIcons name="qr-code-scanner" size={32} color="white" />
+                                    <Text style={styles.paymentBtnText}>UPI</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity style={[styles.paymentBtn, styles.cashBtn]} onPress={() => handlePayment('Cash')}>
+                                    <MaterialIcons name="payments" size={32} color="white" />
+                                    <Text style={styles.paymentBtnText}>રોકડ</Text>
+                                </TouchableOpacity>
+                            </View>
+
+                            <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+                                <Text style={styles.cancelBtnText}>રદ કરો</Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
+
+                    {step === 'Printing' && (
+                        <View style={styles.centerContent}>
+                            <ActivityIndicator size="large" color="#4caf50" />
+                            <Text style={styles.statusTitle}>બિલ પ્રિન્ટ થઈ રહ્યું છે...</Text>
+                            <Text style={styles.statusSubtitle}>(Printing Receipt...)</Text>
+                        </View>
+                    )}
+
+                    {step === 'Success' && (
+                        <View style={styles.centerContent}>
+                            <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+                                <MaterialIcons name="check-circle" size={80} color="#4caf50" />
+                            </Animated.View>
+                            <Text style={[styles.statusTitle, { color: '#4caf50', marginTop: 16 }]}>સફળતાપૂર્વક પ્રિન્ટ થયું!</Text>
+                            <Text style={styles.statusSubtitle}>(Successfully Printed)</Text>
+                        </View>
+                    )}
+
+                </View>
+            </View>
+        </Modal>
+    );
+}
+
+const styles = StyleSheet.create({
+    overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center' },
+    modalView: { backgroundColor: 'white', borderRadius: 16, padding: 30, width: '50%', maxWidth: 500, elevation: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, minHeight: 320, justifyContent: 'center' },
+    content: { width: '100%' },
+    header: { alignItems: 'center', marginBottom: 20 },
+    title: { fontSize: 26, fontWeight: 'bold', color: '#333' },
+    totalDisplay: { fontSize: 32, fontWeight: 'bold', color: '#f4511e', textAlign: 'center', marginBottom: 30, backgroundColor: '#fbe9e7', padding: 15, borderRadius: 12 },
+    btnRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 15, marginBottom: 20 },
+    paymentBtn: { flex: 1, paddingVertical: 20, borderRadius: 12, alignItems: 'center', justifyContent: 'center', elevation: 2 },
+    upiBtn: { backgroundColor: '#3f51b5' },
+    cashBtn: { backgroundColor: '#4caf50' },
+    paymentBtnText: { color: 'white', fontSize: 18, fontWeight: 'bold', marginTop: 8 },
+    cancelBtn: { padding: 15, alignItems: 'center', borderRadius: 8, backgroundColor: '#eee' },
+    cancelBtnText: { fontSize: 16, fontWeight: 'bold', color: '#555' },
+
+    centerContent: { alignItems: 'center', justifyContent: 'center' },
+    statusTitle: { fontSize: 22, fontWeight: 'bold', color: '#333', marginTop: 24, textAlign: 'center' },
+    statusSubtitle: { fontSize: 16, color: '#666', marginTop: 8, textAlign: 'center' }
+});
