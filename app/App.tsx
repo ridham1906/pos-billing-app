@@ -12,12 +12,12 @@ import { useSettingsStore } from './store/useSettingsStore';
 import { initPrinterTable, usePrinterStore } from './store/usePrinterStore';
 
 import BillingScreen from './screens/BillingScreen';
-import AnalyticsScreen from './screens/AnalyticsScreen';
+import SalesScreen from './screens/SalesScreen';
 import SettingsScreen from './screens/SettingsScreen';
 
 export type RootStackParamList = {
   Billing: undefined;
-  Analytics: undefined;
+  Sales: undefined;
   Settings: undefined;
 };
 
@@ -72,10 +72,10 @@ export default function App() {
             }}
           />
           <Tab.Screen
-            name="Analytics"
-            component={AnalyticsScreen}
+            name="Sales"
+            component={SalesScreen}
             options={{
-              title: 'એનાલિટિક્સ',
+              title: 'વેચાણ',
               tabBarIcon: ({ color, size }) => (
                 <MaterialIcons name="insert-chart" size={size} color={color} />
               ),

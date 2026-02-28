@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useState, useEffect } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { usePrinterStore } from '../store/usePrinterStore';
@@ -59,7 +59,10 @@ export default function PrinterSettingsModal({ visible, onClose }: Props) {
 
     return (
         <Modal animationType="fade" transparent visible={visible} onRequestClose={onClose}>
-            <View style={styles.overlay}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={styles.overlay}
+            >
                 <View style={styles.modal}>
                     <View style={styles.topBar}>
                         <Text style={styles.modalTitle}>પ્રિન્ટર સેટિંગ</Text>
@@ -68,7 +71,7 @@ export default function PrinterSettingsModal({ visible, onClose }: Props) {
                         </TouchableOpacity>
                     </View>
 
-                    <View style={styles.content}>
+                    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
                         {config && !showManualEntry && (
                             <View style={styles.currentPrinter}>
                                 <View style={styles.printerInfoRow}>
@@ -181,10 +184,10 @@ export default function PrinterSettingsModal({ visible, onClose }: Props) {
                                 </View>
                             </View>
                         )}
-                    </View>
+                    </ScrollView>
                 </View>
-            </View>
-        </Modal>
+            </KeyboardAvoidingView>
+        </Modal >
     );
 }
 

@@ -9,6 +9,7 @@ import { usePrinterStore } from '../store/usePrinterStore';
 import QuantityModal from '../components/QuantityModal';
 import CheckoutModal from '../components/CheckoutModal';
 import CashCalculatorModal from '../components/CashCalculatorModal';
+import ConfirmModal from '../components/ConfirmModal';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Billing'>;
 
@@ -25,6 +26,7 @@ export default function BillingScreen({ navigation }: Props) {
     const [isTesting, setIsTesting] = useState(false);
     const [isCalcVisible, setIsCalcVisible] = useState(false);
     const [checkoutCompletedTotal, setCheckoutCompletedTotal] = useState(0);
+    const [isClearConfirmVisible, setIsClearConfirmVisible] = useState(false);
 
     useEffect(() => {
         fetchCurrentBillNo();
@@ -55,7 +57,6 @@ export default function BillingScreen({ navigation }: Props) {
             {/* Left Panel: Items Grid (Flex 2) */}
             <View style={styles.leftPanel}>
                 <View style={styles.headerRow}>
-                    <Text style={styles.headerTitle}>વસ્તુઓ પસંદ કરો</Text>
                     <View style={styles.actionButtonsContainer}>
                         <TouchableOpacity style={[styles.navBtn, styles.testBtn]} onPress={handleTestPrint} disabled={isTesting}>
                             {isTesting ? (
@@ -67,10 +68,11 @@ export default function BillingScreen({ navigation }: Props) {
                                 </>
                             )}
                         </TouchableOpacity>
-                        <TouchableOpacity style={[styles.navBtn, styles.clearBtn]} onPress={clearCart}>
+                        <TouchableOpacity style={[styles.navBtn, styles.clearBtn]} onPress={() => setIsClearConfirmVisible(true)}>
                             <Text style={styles.navBtnTextWhite}>ક્લિયર</Text>
                         </TouchableOpacity>
                     </View>
+                    <Text style={styles.headerTitle}>વસ્તુઓ પસંદ કરો</Text>
                 </View>
 
                 {/* Categories Filter Strip */}
@@ -182,6 +184,17 @@ export default function BillingScreen({ navigation }: Props) {
                 visible={isCalcVisible}
                 onClose={() => setIsCalcVisible(false)}
                 billAmount={checkoutCompletedTotal}
+            />
+
+            <ConfirmModal
+                visible={isClearConfirmVisible}
+                title="કાર્ટ ક્લિયર કરો"
+                message="શું તમે ખરેખર બધી વસ્તુઓ કાર્ટમાંથી કાઢી નાખવા માંગો છો?"
+                onCancel={() => setIsClearConfirmVisible(false)}
+                onConfirm={() => {
+                    clearCart();
+                    setIsClearConfirmVisible(false);
+                }}
             />
         </SafeAreaView>
     );
