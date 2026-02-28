@@ -9,10 +9,11 @@ interface CheckoutModalProps {
     onClose: () => void;
 }
 
-type Step = 'PaymentSelection' | 'Printing' | 'Success';
+type Step = 'PaymentSelection' | 'Printing' | 'Success' | 'PrintError';
 
 export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) {
     const { cart, getTotal, checkout } = useCartStore();
+
     const [step, setStep] = useState<Step>('PaymentSelection');
 
     // Scale animation for success icon
@@ -39,20 +40,13 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
     }, [step]);
 
     const handlePayment = async (mode: 'Cash' | 'UPI') => {
-        // Save current cart context before checkout clears it
         const currentCart = [...cart];
         const currentTotal = getTotal();
-
         setStep('Printing');
 
-        // Execute checkout, which saves DB and clears cart, returning Sale ID
         const saleId = checkout(mode);
-
         if (saleId > 0) {
-            // Trigger Android system print Dialog via expo-print
             await printReceipt(currentCart, currentTotal, mode, saleId);
-
-            // Once print dialog resolves natively, we show success
             setStep('Success');
             setTimeout(() => {
                 onClose();

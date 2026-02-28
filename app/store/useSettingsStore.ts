@@ -18,6 +18,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     loadData: () => {
         const categories = db.getAllSync<Category>('SELECT * FROM Categories');
         const items = db.getAllSync<Item>('SELECT * FROM Items');
+        // Retrieve printer IP from SQLite or persistent store if added later, for now memory. 
         set({ categories, items });
     },
     addCategory: (name) => {

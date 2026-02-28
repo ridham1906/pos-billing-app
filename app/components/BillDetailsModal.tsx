@@ -69,7 +69,9 @@ export default function BillDetailsModal({ visible, sale, onClose }: BillDetails
                         renderItem={({ item }) => (
                             <View style={styles.row}>
                                 <Text style={[styles.td, { flex: 2, fontWeight: 'bold' }]}>{item.name}</Text>
-                                <Text style={[styles.td, { flex: 1, textAlign: 'center', color: '#666' }]}>{item.quantity}{item.type === 'qty' ? ' નંગ' : 'g'}</Text>
+                                <Text style={[styles.td, { flex: 1, textAlign: 'center', color: '#666' }]}>
+                                    {item.type === 'qty' ? `${item.quantity} નંગ` : `${item.quantity / 1000}kg`}
+                                </Text>
                                 <Text style={[styles.td, { flex: 1, textAlign: 'right', color: '#f4511e', fontWeight: 'bold' }]}>
                                     ₹{item.amount.toFixed(2)}
                                 </Text>

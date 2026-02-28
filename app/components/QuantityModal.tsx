@@ -21,6 +21,11 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
         const newQty = Math.max(0, item.quantity + delta);
         onUpdateQuantity(item.id, newQty);
     };
+    
+    const closeModal = ()=> {
+        setIsDecreaseMode(false);
+        onClose();
+    }
 
     const isQty = item.type === 'qty';
     const baseQty = item.base_quantity || (isQty ? 1 : 1000);
@@ -31,7 +36,7 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
             animationType="fade"
             transparent={true}
             visible={visible}
-            onRequestClose={onClose}
+            onRequestClose={closeModal}
         >
             <View style={styles.overlay}>
                 <View style={styles.modalView}>
@@ -40,7 +45,7 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
                             style={styles.deleteBtn}
                             onPress={() => {
                                 onRemoveItem(item.id);
-                                onClose();
+                                closeModal();
                             }}
                         >
                             <MaterialIcons name="delete" size={28} color="#f44336" />
@@ -49,12 +54,12 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
 
                     <Text style={styles.title}>{item.name}</Text>
                     <Text style={styles.basePrice}>
-                        ભાવ: ₹{item.price} {isQty ? `/ ${baseQty} નંગ (Qty)` : `/ ${baseQty}g`}
+                        ભાવ: ₹{item.price} {isQty ? `/ ${baseQty} નંગ (Qty)` : `/ ${baseQty / 1000}kg`}
                     </Text>
 
                     <View style={styles.infoBox}>
                         <Text style={styles.currentQtyText}>
-                            {isQty ? 'નંગ:' : 'વજન:'} <Text style={styles.boldText}>{item.quantity}{isQty ? '' : 'g'}</Text>
+                            {isQty ? 'નંગ:' : 'વજન:'} <Text style={styles.boldText}>{isQty ? item.quantity : `${item.quantity / 1000}kg`}</Text>
                         </Text>
                         <Text style={styles.currentPriceText}>
                             કુલ: <Text style={styles.boldText}>₹{currentPrice.toFixed(2)}</Text>
@@ -104,7 +109,7 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
                         )}
                     </View>
 
-                    <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+                    <TouchableOpacity style={styles.closeBtn} onPress={closeModal}>
                         <Text style={styles.closeBtnText}>બંધ કરો</Text>
                     </TouchableOpacity>
                 </View>

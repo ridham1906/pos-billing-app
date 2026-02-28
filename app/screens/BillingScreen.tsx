@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { RootStackParamList } from '../App';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { useCartStore, CartItem } from '../store/useCartStore';
+import { useCartStore } from '../store/useCartStore';
 import QuantityModal from '../components/QuantityModal';
 import CheckoutModal from '../components/CheckoutModal';
 
@@ -12,7 +12,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Billing'>;
 
 export default function BillingScreen({ navigation }: Props) {
     const { categories, items } = useSettingsStore();
-    const { cart, addToCart, removeFromCart, updateQuantity, getTotal, checkout } = useCartStore();
+    const { cart, addToCart, removeFromCart, updateQuantity, getTotal, clearCart } = useCartStore();
 
     // null means all categories are selected
     const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
@@ -25,6 +25,10 @@ export default function BillingScreen({ navigation }: Props) {
         setIsQuantityModalVisible(true);
     };
 
+    const createNewBill = () => {
+        clearCart();
+    }
+
     const selectedCartItem = cart.find(c => c.id === selectedCartItemId) || null;
 
     return (
@@ -33,6 +37,9 @@ export default function BillingScreen({ navigation }: Props) {
             <View style={styles.leftPanel}>
                 <View style={styles.headerRow}>
                     <Text style={styles.headerTitle}>વસ્તુઓ પસંદ કરો</Text>
+                    <TouchableOpacity onPress={createNewBill}>
+                        <Text style={styles.newBillBtn}> નવું બિલ </Text>
+                    </TouchableOpacity>
                 </View>
 
                 {/* Categories Filter Strip */}
@@ -87,7 +94,10 @@ export default function BillingScreen({ navigation }: Props) {
 
             {/* Right Panel: Cart (Flex 1) */}
             <View style={styles.rightPanel}>
-                <Text style={styles.cartHeader}>બિલ</Text>
+                <View style={styles.cartHeader}>
+                    <Text style={styles.cartHeaderText}>બિલ</Text>
+                    <Text style={styles.cartHeaderText}> વસ્તુઓ: {cart.length}</Text>
+                </View>
 
                 <FlatList
                     data={cart}
@@ -98,7 +108,9 @@ export default function BillingScreen({ navigation }: Props) {
                         return (
                             <TouchableOpacity style={styles.cartItem} onPress={() => handleCartItemPress(item.id)}>
                                 <Text style={styles.cartItemName}>{item.name}</Text>
-                                <Text style={styles.cartItemQty}>{item.quantity}{item.type === 'qty' ? ' નંગ' : 'g'}</Text>
+                                <Text style={styles.cartItemQty}>
+                                    {item.type === 'qty' ? `${item.quantity} નંગ` : `${item.quantity / 1000}kg`}
+                                </Text>
                                 <Text style={styles.cartItemTotal}>₹{amount.toFixed(2)}</Text>
                             </TouchableOpacity>
                         );
@@ -147,23 +159,25 @@ const styles = StyleSheet.create({
     navButtons: { flexDirection: 'row', gap: 10 },
     navBtn: { backgroundColor: '#e0e0e0', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4 },
     navBtnText: { fontSize: 14, fontWeight: '600' },
+    newBillBtn: { fontSize: 14, fontWeight: '600', backgroundColor: '#f4511e', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, color: '#fff' },
 
     categorySelect: { borderBottomWidth: 1, borderColor: '#eee', backgroundColor: '#fff' },
     catScrollContent: { paddingHorizontal: 16, paddingVertical: 12 },
     catChip: { paddingHorizontal: 15, paddingVertical: 8, backgroundColor: '#eee', borderRadius: 20, marginRight: 10 },
     activeCatChip: { backgroundColor: '#f4511e' },
-    catChipText: { color: '#333' },
+    catChipText: { color: '#333', fontSize: 16 },
     activeCatChipText: { color: '#fff', fontWeight: 'bold' },
 
     scrollContent: { padding: 16 },
     categorySection: { marginBottom: 20 },
-    categoryTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10, color: '#444' },
+    categoryTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: 10, color: '#444' },
     itemsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     itemCard: { width: '31%', backgroundColor: '#f8f9fa', padding: 15, borderRadius: 8, borderWidth: 1, borderColor: '#eee', alignItems: 'center' },
-    itemName: { fontSize: 16, textAlign: 'center', marginBottom: 5, color: '#333' },
+    itemName: { fontSize: 20, fontWeight: 'bold',textAlign: 'center', marginBottom: 5, color: '#333' },
     itemPrice: { fontSize: 14, fontWeight: 'bold', color: '#f4511e' },
 
-    cartHeader: { fontSize: 20, fontWeight: 'bold', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee' },
+    cartHeader: { flexDirection: 'row', justifyContent: 'space-between', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee' },
+    cartHeaderText: {fontSize: 20, fontWeight: 'bold'},
     cartItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderBottomWidth: 1, borderColor: '#eee' },
     cartItemName: { flex: 1, fontSize: 16, fontWeight: '600' },
     cartItemQty: { flex: 1, fontSize: 16, fontWeight: 'bold', color: '#333', textAlign: 'center' },

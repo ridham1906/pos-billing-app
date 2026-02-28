@@ -11,11 +11,11 @@ export const printReceipt = async (
     const itemsHtml = cart.map(item => {
         const baseQty = item.base_quantity || (item.type === 'qty' ? 1 : 1000);
         const amount = (item.price / baseQty) * item.quantity;
-        const qtyLabel = item.type === 'qty' ? 'નંગ' : 'g';
+        const qtyLabel = item.type === 'qty' ? `${item.quantity} નંગ` : `${item.quantity / 1000}kg`;
         return `
         <tr>
             <td style="text-align: left; padding: 4px 0;">${item.name}</td>
-            <td style="text-align: center; padding: 4px 0;">${item.quantity}${qtyLabel}</td>
+            <td style="text-align: center; padding: 4px 0;">${qtyLabel}</td>
             <td style="text-align: right; padding: 4px 0;">₹${amount.toFixed(2)}</td>
         </tr>
     `;

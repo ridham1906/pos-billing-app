@@ -137,7 +137,7 @@ export default function SettingsScreen() {
                             <View style={styles.listItemLeft}>
                                 <Text style={styles.listText}>{item.name}</Text>
                                 <Text style={styles.listSubText}>
-                                    ₹{item.price} {item.type === 'qty' ? `/ ${item.base_quantity} નંગ (Qty)` : `/ ${item.base_quantity}g`}
+                                    ₹{item.price} {item.type === 'qty' ? `/ ${item.base_quantity} નંગ (Qty)` : `/ ${item.base_quantity / 1000}kg`}
                                 </Text>
                             </View>
                             <View style={styles.actionBtnsContainer}>

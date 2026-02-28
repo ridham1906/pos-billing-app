@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "expo-dev-client": "^55.0.10",
+    "react-native-thermal-receipt-printer-image-qr": "^0.1.12",
+    "expo": "~55.0.3",
+    "react": "19.2.0",
+    "react-native": "0.83.2"
+  },
+  "name": "patel-masala",
+  "version": "1.0.0",
+  "scripts": {}
+}
