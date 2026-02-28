@@ -2,7 +2,8 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator, Ani
 import { useState, useEffect, useRef } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useCartStore } from '../store/useCartStore';
-import { printReceipt } from '../utils/printService';
+import { usePrinterStore } from '../store/usePrinterStore';
+import { printReceipt, PrintResult } from '../utils/printService';
 
 interface CheckoutModalProps {
     visible: boolean;
@@ -13,21 +14,24 @@ type Step = 'PaymentSelection' | 'Printing' | 'Success' | 'PrintError';
 
 export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) {
     const { cart, getTotal, checkout } = useCartStore();
+    const { connectionStatus } = usePrinterStore();
 
     const [step, setStep] = useState<Step>('PaymentSelection');
+    const [printResult, setPrintResult] = useState<PrintResult>('printed');
+    const [pendingPrintData, setPendingPrintData] = useState<{
+        cart: any[]; total: number; mode: 'Cash' | 'UPI'; saleId: number;
+    } | null>(null);
 
-    // Scale animation for success icon
     const scaleAnim = useRef(new Animated.Value(0)).current;
 
-    // Reset step when modal opens
     useEffect(() => {
         if (visible) {
             setStep('PaymentSelection');
             scaleAnim.setValue(0);
+            setPendingPrintData(null);
         }
     }, [visible]);
 
-    // Animate success icon when step changes
     useEffect(() => {
         if (step === 'Success') {
             Animated.spring(scaleAnim, {
@@ -46,15 +50,42 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
 
         const saleId = checkout(mode);
         if (saleId > 0) {
-            await printReceipt(currentCart, currentTotal, mode, saleId);
-            setStep('Success');
-            setTimeout(() => {
-                onClose();
-            }, 2500);
+            setPendingPrintData({ cart: currentCart, total: currentTotal, mode, saleId });
+            const result = await printReceipt(currentCart, currentTotal, mode, saleId);
+            setPrintResult(result);
+
+            if (result === 'printed' || result === 'fallback') {
+                setStep('Success');
+                setTimeout(() => onClose(), 2500);
+            } else {
+                setStep('PrintError');
+            }
         } else {
             onClose();
         }
     };
+
+    const handleRetryPrint = async () => {
+        if (!pendingPrintData) return;
+        setStep('Printing');
+        const { cart: c, total: t, mode: m, saleId: s } = pendingPrintData;
+        const result = await printReceipt(c, t, m, s);
+        setPrintResult(result);
+
+        if (result === 'printed' || result === 'fallback') {
+            setStep('Success');
+            setTimeout(() => onClose(), 2500);
+        } else {
+            setStep('PrintError');
+        }
+    };
+
+    const handleSkipPrint = () => {
+        setStep('Success');
+        setTimeout(() => onClose(), 1500);
+    };
+
+    const printerConnected = connectionStatus === 'connected';
 
     if (!visible) return null;
 
@@ -72,6 +103,12 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
                         <View style={styles.content}>
                             <View style={styles.header}>
                                 <Text style={styles.title}>પેમેન્ટ રીત પસંદ કરો</Text>
+                                <View style={styles.printerStatus}>
+                                    <View style={[styles.statusDot, { backgroundColor: printerConnected ? '#4caf50' : '#ff9800' }]} />
+                                    <Text style={styles.statusLabel}>
+                                        {printerConnected ? 'Printer Ready' : 'Printer Offline (will use system print)'}
+                                    </Text>
+                                </View>
                             </View>
 
                             <Text style={styles.totalDisplay}>કુલ: ₹{getTotal().toFixed(2)}</Text>
@@ -107,8 +144,34 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
                             <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
                                 <MaterialIcons name="check-circle" size={80} color="#4caf50" />
                             </Animated.View>
-                            <Text style={[styles.statusTitle, { color: '#4caf50', marginTop: 16 }]}>સફળતાપૂર્વક પ્રિન્ટ થયું!</Text>
-                            <Text style={styles.statusSubtitle}>(Successfully Printed)</Text>
+                            <Text style={[styles.statusTitle, { color: '#4caf50', marginTop: 16 }]}>
+                                {printResult === 'fallback' ? 'System Print Used' : 'સફળતાપૂર્વક પ્રિન્ટ થયું!'}
+                            </Text>
+                            <Text style={styles.statusSubtitle}>
+                                {printResult === 'fallback' ? '(Printed via system dialog)' : '(Successfully Printed)'}
+                            </Text>
+                        </View>
+                    )}
+
+                    {step === 'PrintError' && (
+                        <View style={styles.centerContent}>
+                            <MaterialIcons name="error-outline" size={64} color="#f44336" />
+                            <Text style={[styles.statusTitle, { color: '#f44336', marginTop: 16 }]}>
+                                પ્રિન્ટ નિષ્ફળ
+                            </Text>
+                            <Text style={styles.statusSubtitle}>
+                                Printer unavailable. Sale is saved.
+                            </Text>
+                            <View style={styles.errorBtnRow}>
+                                <TouchableOpacity style={[styles.errorBtn, { backgroundColor: '#4caf50' }]} onPress={handleRetryPrint}>
+                                    <MaterialIcons name="refresh" size={20} color="white" />
+                                    <Text style={styles.errorBtnText}>Retry Print</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity style={[styles.errorBtn, { backgroundColor: '#666' }]} onPress={handleSkipPrint}>
+                                    <MaterialIcons name="skip-next" size={20} color="white" />
+                                    <Text style={styles.errorBtnText}>Skip Print</Text>
+                                </TouchableOpacity>
+                            </View>
                         </View>
                     )}
 
@@ -124,6 +187,9 @@ const styles = StyleSheet.create({
     content: { width: '100%' },
     header: { alignItems: 'center', marginBottom: 20 },
     title: { fontSize: 26, fontWeight: 'bold', color: '#333' },
+    printerStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+    statusDot: { width: 8, height: 8, borderRadius: 4 },
+    statusLabel: { fontSize: 12, color: '#888' },
     totalDisplay: { fontSize: 32, fontWeight: 'bold', color: '#f4511e', textAlign: 'center', marginBottom: 30, backgroundColor: '#fbe9e7', padding: 15, borderRadius: 12 },
     btnRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 15, marginBottom: 20 },
     paymentBtn: { flex: 1, paddingVertical: 20, borderRadius: 12, alignItems: 'center', justifyContent: 'center', elevation: 2 },
@@ -135,5 +201,9 @@ const styles = StyleSheet.create({
 
     centerContent: { alignItems: 'center', justifyContent: 'center' },
     statusTitle: { fontSize: 22, fontWeight: 'bold', color: '#333', marginTop: 24, textAlign: 'center' },
-    statusSubtitle: { fontSize: 16, color: '#666', marginTop: 8, textAlign: 'center' }
+    statusSubtitle: { fontSize: 16, color: '#666', marginTop: 8, textAlign: 'center' },
+
+    errorBtnRow: { flexDirection: 'row', gap: 12, marginTop: 24 },
+    errorBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 10, elevation: 2 },
+    errorBtnText: { color: 'white', fontWeight: 'bold', fontSize: 15 },
 });

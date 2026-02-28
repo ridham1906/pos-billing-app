@@ -2,13 +2,18 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { usePrinterStore } from '../store/usePrinterStore';
 import CategoryModal from '../components/CategoryModal';
 import ItemModal, { ItemData } from '../components/ItemModal';
 import ConfirmModal from '../components/ConfirmModal';
+import PrinterSettingsModal from '../components/PrinterSettingsModal';
 import { MaterialIcons } from '@expo/vector-icons';
 
 export default function SettingsScreen() {
     const { categories, items, addCategory, deleteCategory, addItem, updateItem, deleteItem } = useSettingsStore();
+    const { connectionStatus } = usePrinterStore();
+
+    const [isPrinterModalVisible, setIsPrinterModalVisible] = useState(false);
 
     const [isCategoryModalVisible, setIsCategoryModalVisible] = useState(false);
     const [isItemModalVisible, setIsItemModalVisible] = useState(false);
@@ -103,6 +108,14 @@ export default function SettingsScreen() {
                             <MaterialIcons name="add-circle" size={20} color="white" />
                             <Text style={styles.actionBtnText}>વસ્તુ ઉમેરો</Text>
                         </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.actionBtn, { backgroundColor: '#607d8b' }]}
+                            onPress={() => setIsPrinterModalVisible(true)}
+                        >
+                            <MaterialIcons name="print" size={20} color="white" />
+                            <View style={[styles.printerDot, { backgroundColor: connectionStatus === 'connected' ? '#4caf50' : '#ff9800' }]} />
+                            <Text style={styles.actionBtnText}>પ્રિન્ટર</Text>
+                        </TouchableOpacity>
                     </View>
                 </View>
 
@@ -176,6 +189,11 @@ export default function SettingsScreen() {
                 onCancel={() => setConfirmModalVisible(false)}
                 onConfirm={confirmAction}
             />
+
+            <PrinterSettingsModal
+                visible={isPrinterModalVisible}
+                onClose={() => setIsPrinterModalVisible(false)}
+            />
         </SafeAreaView>
     );
 }
@@ -191,6 +209,7 @@ const styles = StyleSheet.create({
     actionBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#3f51b5', paddingVertical: 8, paddingHorizontal: 15, borderRadius: 8 },
     addItemBtn: { backgroundColor: '#4caf50' },
     actionBtnText: { color: 'white', fontWeight: 'bold', fontSize: 14, marginLeft: 5 },
+    printerDot: { width: 8, height: 8, borderRadius: 4, marginLeft: 4 },
 
     categoriesWrapper: { marginBottom: 10, paddingHorizontal: 10 },
     categoriesScroll: { paddingVertical: 10 },

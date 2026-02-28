@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { initDatabase } from './db/database';
 import { useSettingsStore } from './store/useSettingsStore';
+import { initPrinterTable, usePrinterStore } from './store/usePrinterStore';
 
 import BillingScreen from './screens/BillingScreen';
 import AnalyticsScreen from './screens/AnalyticsScreen';
@@ -32,7 +33,9 @@ export default function App() {
 
     try {
       initDatabase();
+      initPrinterTable();
       loadData();
+      usePrinterStore.getState().loadConfig();
       setDbInitialized(true);
     } catch (e) {
       console.error("Database initialization failed", e);
