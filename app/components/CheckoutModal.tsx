@@ -1,9 +1,11 @@
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator, Animated } from 'react-native';
 import { useState, useEffect, useRef } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
+import ViewShot from 'react-native-view-shot';
 import { useCartStore } from '../store/useCartStore';
 import { usePrinterStore } from '../store/usePrinterStore';
 import { printReceipt, PrintResult } from '../utils/printService';
+import { ReceiptTemplate } from './ReceiptTemplate';
 
 interface CheckoutModalProps {
     visible: boolean;
@@ -23,6 +25,7 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
     } | null>(null);
 
     const scaleAnim = useRef(new Animated.Value(0)).current;
+    const receiptRef = useRef<ViewShot>(null);
 
     useEffect(() => {
         if (visible) {
@@ -51,15 +54,30 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
         const saleId = checkout(mode);
         if (saleId > 0) {
             setPendingPrintData({ cart: currentCart, total: currentTotal, mode, saleId });
-            const result = await printReceipt(currentCart, currentTotal, mode, saleId);
-            setPrintResult(result);
 
-            if (result === 'printed' || result === 'fallback') {
-                setStep('Success');
-                setTimeout(() => onClose(), 2500);
-            } else {
-                setStep('PrintError');
-            }
+            // Wait for React to render the hidden template (even 1x1 size)
+            setTimeout(async () => {
+                try {
+                    const base64Image = await receiptRef.current?.capture?.();
+                    if (!base64Image) {
+                        throw new Error("Capture returned empty or failed");
+                    }
+
+                    const result = await printReceipt(currentCart, currentTotal, mode, saleId, base64Image);
+                    setPrintResult(result);
+
+                    if (result === 'printed' || result === 'fallback') {
+                        setStep('Success');
+                        setTimeout(() => onClose(), 2500);
+                    } else {
+                        setStep('PrintError');
+                    }
+                } catch (e) {
+                    console.error("Image capture error:", e);
+                    setPrintResult('failed');
+                    setStep('PrintError');
+                }
+            }, 500); // 500ms allows Android UI thread to rasterize the 1x1 view
         } else {
             onClose();
         }
@@ -68,16 +86,26 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
     const handleRetryPrint = async () => {
         if (!pendingPrintData) return;
         setStep('Printing');
-        const { cart: c, total: t, mode: m, saleId: s } = pendingPrintData;
-        const result = await printReceipt(c, t, m, s);
-        setPrintResult(result);
 
-        if (result === 'printed' || result === 'fallback') {
-            setStep('Success');
-            setTimeout(() => onClose(), 2500);
-        } else {
-            setStep('PrintError');
-        }
+        setTimeout(async () => {
+            try {
+                const base64Image = await receiptRef.current?.capture?.();
+                const { cart: c, total: t, mode: m, saleId: s } = pendingPrintData;
+
+                const result = await printReceipt(c, t, m, s, base64Image);
+                setPrintResult(result);
+
+                if (result === 'printed' || result === 'fallback') {
+                    setStep('Success');
+                    setTimeout(() => onClose(), 2500);
+                } else {
+                    setStep('PrintError');
+                }
+            } catch (e) {
+                console.error("Retry capture error:", e);
+                setStep('PrintError');
+            }
+        }, 500);
     };
 
     const handleSkipPrint = () => {
@@ -90,94 +118,100 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
     if (!visible) return null;
 
     return (
-        <Modal
-            animationType="fade"
-            transparent={true}
-            visible={visible}
-            onRequestClose={step === 'Printing' ? () => { } : onClose}
-        >
-            <View style={styles.overlay}>
-                <View style={styles.modalView}>
+        <>
+            <View style={StyleSheet.absoluteFill} pointerEvents="none" collapsable={false}>
+                <ReceiptTemplate ref={receiptRef} data={pendingPrintData} />
+            </View>
 
-                    {step === 'PaymentSelection' && (
-                        <View style={styles.content}>
-                            <View style={styles.header}>
-                                <Text style={styles.title}>પેમેન્ટ રીત પસંદ કરો</Text>
-                                <View style={styles.printerStatus}>
-                                    <View style={[styles.statusDot, { backgroundColor: printerConnected ? '#4caf50' : '#ff9800' }]} />
-                                    <Text style={styles.statusLabel}>
-                                        {printerConnected ? 'Printer Ready' : 'Printer Offline (will use system print)'}
-                                    </Text>
+            <Modal
+                animationType="fade"
+                transparent={true}
+                visible={visible}
+                onRequestClose={step === 'Printing' ? () => { } : onClose}
+            >
+                <View style={styles.overlay}>
+                    <View style={styles.modalView}>
+
+                        {step === 'PaymentSelection' && (
+                            <View style={styles.content}>
+                                <View style={styles.header}>
+                                    <Text style={styles.title}>પેમેન્ટ રીત પસંદ કરો</Text>
+                                    <View style={styles.printerStatus}>
+                                        <View style={[styles.statusDot, { backgroundColor: printerConnected ? '#4caf50' : '#ff9800' }]} />
+                                        <Text style={styles.statusLabel}>
+                                            {printerConnected ? 'Printer Ready' : 'Printer Offline (will use system print)'}
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                <Text style={styles.totalDisplay}>કુલ: ₹{getTotal().toFixed(2)}</Text>
+
+                                <View style={styles.btnRow}>
+                                    <TouchableOpacity style={[styles.paymentBtn, styles.upiBtn]} onPress={() => handlePayment('UPI')}>
+                                        <MaterialIcons name="qr-code-scanner" size={32} color="white" />
+                                        <Text style={styles.paymentBtnText}>UPI</Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity style={[styles.paymentBtn, styles.cashBtn]} onPress={() => handlePayment('Cash')}>
+                                        <MaterialIcons name="payments" size={32} color="white" />
+                                        <Text style={styles.paymentBtnText}>રોકડ</Text>
+                                    </TouchableOpacity>
+                                </View>
+
+                                <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+                                    <Text style={styles.cancelBtnText}>રદ કરો</Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
+
+                        {step === 'Printing' && (
+                            <View style={styles.centerContent}>
+                                <ActivityIndicator size="large" color="#4caf50" />
+                                <Text style={styles.statusTitle}>બિલ પ્રિન્ટ થઈ રહ્યું છે...</Text>
+                                <Text style={styles.statusSubtitle}>(Printing Receipt...)</Text>
+                            </View>
+                        )}
+
+                        {step === 'Success' && (
+                            <View style={styles.centerContent}>
+                                <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+                                    <MaterialIcons name="check-circle" size={80} color="#4caf50" />
+                                </Animated.View>
+                                <Text style={[styles.statusTitle, { color: '#4caf50', marginTop: 16 }]}>
+                                    {printResult === 'fallback' ? 'System Print Used' : 'સફળતાપૂર્વક પ્રિન્ટ થયું!'}
+                                </Text>
+                                <Text style={styles.statusSubtitle}>
+                                    {printResult === 'fallback' ? '(Printed via system dialog)' : '(Successfully Printed)'}
+                                </Text>
+                            </View>
+                        )}
+
+                        {step === 'PrintError' && (
+                            <View style={styles.centerContent}>
+                                <MaterialIcons name="error-outline" size={64} color="#f44336" />
+                                <Text style={[styles.statusTitle, { color: '#f44336', marginTop: 16 }]}>
+                                    પ્રિન્ટ નિષ્ફળ
+                                </Text>
+                                <Text style={styles.statusSubtitle}>
+                                    Printer unavailable. Sale is saved.
+                                </Text>
+                                <View style={styles.errorBtnRow}>
+                                    <TouchableOpacity style={[styles.errorBtn, { backgroundColor: '#4caf50' }]} onPress={handleRetryPrint}>
+                                        <MaterialIcons name="refresh" size={20} color="white" />
+                                        <Text style={styles.errorBtnText}>Retry Print</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity style={[styles.errorBtn, { backgroundColor: '#666' }]} onPress={handleSkipPrint}>
+                                        <MaterialIcons name="skip-next" size={20} color="white" />
+                                        <Text style={styles.errorBtnText}>Skip Print</Text>
+                                    </TouchableOpacity>
                                 </View>
                             </View>
+                        )}
 
-                            <Text style={styles.totalDisplay}>કુલ: ₹{getTotal().toFixed(2)}</Text>
-
-                            <View style={styles.btnRow}>
-                                <TouchableOpacity style={[styles.paymentBtn, styles.upiBtn]} onPress={() => handlePayment('UPI')}>
-                                    <MaterialIcons name="qr-code-scanner" size={32} color="white" />
-                                    <Text style={styles.paymentBtnText}>UPI</Text>
-                                </TouchableOpacity>
-
-                                <TouchableOpacity style={[styles.paymentBtn, styles.cashBtn]} onPress={() => handlePayment('Cash')}>
-                                    <MaterialIcons name="payments" size={32} color="white" />
-                                    <Text style={styles.paymentBtnText}>રોકડ</Text>
-                                </TouchableOpacity>
-                            </View>
-
-                            <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
-                                <Text style={styles.cancelBtnText}>રદ કરો</Text>
-                            </TouchableOpacity>
-                        </View>
-                    )}
-
-                    {step === 'Printing' && (
-                        <View style={styles.centerContent}>
-                            <ActivityIndicator size="large" color="#4caf50" />
-                            <Text style={styles.statusTitle}>બિલ પ્રિન્ટ થઈ રહ્યું છે...</Text>
-                            <Text style={styles.statusSubtitle}>(Printing Receipt...)</Text>
-                        </View>
-                    )}
-
-                    {step === 'Success' && (
-                        <View style={styles.centerContent}>
-                            <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-                                <MaterialIcons name="check-circle" size={80} color="#4caf50" />
-                            </Animated.View>
-                            <Text style={[styles.statusTitle, { color: '#4caf50', marginTop: 16 }]}>
-                                {printResult === 'fallback' ? 'System Print Used' : 'સફળતાપૂર્વક પ્રિન્ટ થયું!'}
-                            </Text>
-                            <Text style={styles.statusSubtitle}>
-                                {printResult === 'fallback' ? '(Printed via system dialog)' : '(Successfully Printed)'}
-                            </Text>
-                        </View>
-                    )}
-
-                    {step === 'PrintError' && (
-                        <View style={styles.centerContent}>
-                            <MaterialIcons name="error-outline" size={64} color="#f44336" />
-                            <Text style={[styles.statusTitle, { color: '#f44336', marginTop: 16 }]}>
-                                પ્રિન્ટ નિષ્ફળ
-                            </Text>
-                            <Text style={styles.statusSubtitle}>
-                                Printer unavailable. Sale is saved.
-                            </Text>
-                            <View style={styles.errorBtnRow}>
-                                <TouchableOpacity style={[styles.errorBtn, { backgroundColor: '#4caf50' }]} onPress={handleRetryPrint}>
-                                    <MaterialIcons name="refresh" size={20} color="white" />
-                                    <Text style={styles.errorBtnText}>Retry Print</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity style={[styles.errorBtn, { backgroundColor: '#666' }]} onPress={handleSkipPrint}>
-                                    <MaterialIcons name="skip-next" size={20} color="white" />
-                                    <Text style={styles.errorBtnText}>Skip Print</Text>
-                                </TouchableOpacity>
-                            </View>
-                        </View>
-                    )}
-
+                    </View>
                 </View>
-            </View>
-        </Modal>
+            </Modal>
+        </>
     );
 }
 

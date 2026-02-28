@@ -1,10 +1,10 @@
 import TcpSocket from 'react-native-tcp-socket';
 
 const DEFAULT_PORT = 9100;
-const CONNECT_TIMEOUT = 5000;
-const WRITE_TIMEOUT = 5000;
-const RECONNECT_ATTEMPTS = 3;
-const RECONNECT_DELAY = 1000;
+const CONNECT_TIMEOUT = 1500;
+const WRITE_TIMEOUT = 2000;
+const RECONNECT_ATTEMPTS = 1;
+const RECONNECT_DELAY = 100;
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
@@ -188,8 +188,12 @@ class PrinterManager {
             }, WRITE_TIMEOUT);
 
             try {
-                const arr = Array.from(data);
-                const str = String.fromCharCode(...arr);
+                const CHUNK_SIZE = 8192;
+                let str = '';
+                for (let i = 0; i < data.length; i += CHUNK_SIZE) {
+                    const chunk = data.subarray(i, i + CHUNK_SIZE);
+                    str += String.fromCharCode.apply(null, chunk as unknown as number[]);
+                }
 
                 this.socket.write(str, 'binary', (err: any) => {
                     if (!settled) {

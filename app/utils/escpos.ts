@@ -1,8 +1,76 @@
 import { CartItem } from '../store/useCartStore';
+import { toByteArray } from 'base64-js';
+import UPNG from 'upng-js';
 
 const ESC = 0x1B;
 const GS = 0x1D;
 const LF = 0x0A;
+
+export async function buildImageReceipt(base64Image: string): Promise<Uint8Array> {
+    // 1. Decode base64 to PNG bytes
+    const pngBytes = toByteArray(base64Image);
+
+    // 2. Decode PNG to raw pixels using upng-js (avoids Hermes TextDecoder crashes)
+    const img = UPNG.decode(pngBytes.buffer as ArrayBuffer);
+    const rgbaBuffer = UPNG.toRGBA8(img)[0];
+    const data = new Uint8Array(rgbaBuffer);
+    const width = img.width;
+    const height = img.height;
+    const channels = 4; // UPNG.toRGBA8 always returns 4 channels (RGBA)
+
+    // 3. Prepare GS v 0 parameters
+    // Width must be a multiple of 8 bits (1 byte)
+    const bytesPerRow = Math.ceil(width / 8);
+
+    // ESC @ (initialize)
+    const initCmd = [ESC, 0x40];
+
+    // GS v 0 m xL xH yL yH
+    const header = [
+        ...initCmd,
+        GS, 0x76, 0x30, 0x00,
+        bytesPerRow % 256, Math.floor(bytesPerRow / 256),
+        height % 256, Math.floor(height / 256)
+    ];
+
+    // 4. Convert RGBA to monochrome bitmap
+    const bitData = new Uint8Array(bytesPerRow * height);
+
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const idx = (y * width + x) * channels;
+
+            const r = data[idx];
+            const g = data[idx + 1];
+            const b = data[idx + 2];
+            const a = data[idx + 3];
+
+            // Calculate luminance
+            const luminance = (r + g + b) / 3;
+            // Mark pixels as 1 (black) for the thermal printer if they aren't mostly white.
+            // React Native uses anti-aliasing (grey edge pixels). A threshold of 220 catches
+            // these lighter grey pixels and makes them solid black, significantly thickening the text.
+            const isDark = luminance < 220 && a > 128;
+
+            if (isDark) {
+                const byteIndex = y * bytesPerRow + Math.floor(x / 8);
+                const bitOffset = 7 - (x % 8);
+                bitData[byteIndex] |= (1 << bitOffset);
+            }
+        }
+    }
+
+    // 5. Append Cut Command: GS V 66 0 (partial cut)
+    const cutCmd = [GS, 0x56, 0x42, 0x00];
+
+    // Combine everything into a single Uint8Array
+    const result = new Uint8Array(header.length + bitData.length + cutCmd.length);
+    result.set(header, 0);
+    result.set(bitData, header.length);
+    result.set(cutCmd, header.length + bitData.length);
+
+    return result;
+}
 
 const COLS = 32;
 
@@ -189,7 +257,7 @@ export function buildTestReceipt(): Uint8Array {
     p.push(ESC_CMD.bold(false));
     p.push(ESC_CMD.newline());
     p.push(ESC_CMD.dashes());
-    p.push(text('પટેલ મસાલા POS\n'));
+    p.push(text('Patel Masala POS\n'));
     p.push(text('Printer Working!\n'));
     p.push(text(`Date: ${formatDate()}\n`));
     p.push(ESC_CMD.dashes());
