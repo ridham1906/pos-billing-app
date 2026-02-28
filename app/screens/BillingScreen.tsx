@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     catScrollContent: { paddingHorizontal: 16, paddingVertical: 12 },
     catChip: { paddingHorizontal: 15, paddingVertical: 8, backgroundColor: '#eee', borderRadius: 20, marginRight: 10 },
     activeCatChip: { backgroundColor: '#f4511e' },
-    catChipText: { color: '#333', fontSize: 16 },
+    catChipText: { color: '#333', fontSize: 20 },
     activeCatChipText: { color: '#fff', fontWeight: 'bold' },
 
     scrollContent: { padding: 16 },
