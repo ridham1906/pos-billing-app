@@ -59,7 +59,7 @@ export const ReceiptTemplate = forwardRef<ViewShot, ReceiptTemplateProps>(({ dat
                                 const amount = (item.price / baseQty) * item.quantity;
                                 const qtyLabel = item.type === 'qty' ? `${item.quantity} નંગ` : `${(item.quantity / 1000).toFixed(2)}kg`;
 
-                                const rate = baseQty === 1000 ? (item.price * 10).toFixed(0) : item.price.toFixed(0);
+                                const rate = item.price.toFixed(0);
 
                                 return (
                                     <View key={idx} style={styles.itemRow}>
@@ -150,14 +150,14 @@ const styles = StyleSheet.create({
         flex: 1.2,
         fontSize: 22 / PR,
         color: 'black',
-        textAlign: 'center',
+        textAlign: 'right',
         paddingRight: 4 / PR,
     },
     colRate: {
         flex: 1,
         fontSize: 22 / PR,
         color: 'black',
-        textAlign: 'center',
+        textAlign: 'right',
         paddingRight: 4 / PR,
     },
     colPrice: {

@@ -14,8 +14,8 @@ export const printReceipt = async (
 ): Promise<PrintResult> => {
     console.log(`[PrintService] Starting print for bill #${billNo}`);
 
-    // Generate HTML for the receipt
-    const html = buildHtmlReceipt(cart, total, paymentMode, billNo);
+    // Generate HTML for the receipt using the captured image if available
+    const html = buildHtmlReceipt(cart, total, paymentMode, billNo, base64Image);
 
     // Try silent TCP printing with provided image
     try {
@@ -54,8 +54,35 @@ function buildHtmlReceipt(
     cart: CartItem[],
     total: number,
     paymentMode: 'Cash' | 'UPI',
-    billNo: number
+    billNo: number,
+    base64Image?: string
 ): string {
+    // If we have the perfectly rendered React Native image, just embed it directly!
+    if (base64Image) {
+        return `
+            <html>
+                <head>
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                    <style>
+                        body { margin: 0; padding: 0; width: 72mm; margin: 0 auto; text-align: center; }
+                        img { width: 100%; height: auto; display: block; }
+                    </style>
+                </head>
+                <body>
+                    <img src="data:image/png;base64,${base64Image}" />
+                    <!-- Android spooler ignores CSS padding, so we must insert physical spaces to feed paper out for a tear -->
+                    <p>&nbsp;</p>
+                    <p>&nbsp;</p>
+                    <p>&nbsp;</p>
+                    <p>&nbsp;</p>
+                    <!-- Driver hints for auto-cut -->
+                    <div style="page-break-after: always;"></div>
+                    <script>window.print();</script>
+                </body>
+            </html>
+        `;
+    }
+
     const itemsHtml = cart.map(item => {
         const baseQty = item.base_quantity || (item.type === 'qty' ? 1 : 1000);
         const amount = (item.price / baseQty) * item.quantity;
@@ -63,8 +90,8 @@ function buildHtmlReceipt(
         return `
         <tr>
             <td style="text-align: left; padding: 4px 0;">${item.name}</td>
-            <td style="text-align: center; padding: 4px 0;">${qtyLabel}</td>
-            <td style="text-align: center; padding: 4px 0;">₹${baseQty === 1000 ? (item.price * 10).toFixed(0) : item.price.toFixed(0)}</td>
+            <td style="text-align: right; padding: 4px 0;">${qtyLabel}</td>
+            <td style="text-align: right; padding: 4px 0;">₹${item.price.toFixed(0)}</td>
             <td style="text-align: right; padding: 4px 0;">₹${amount.toFixed(2)}</td>
         </tr>
     `;
@@ -101,9 +128,9 @@ function buildHtmlReceipt(
                 </div>
                 <table>
                     <thead><tr>
-                        <th style="width: 40%;">વસ્તુ</th>
-                        <th style="width: 20%; text-align: center;">વજન/qty</th>
-                        <th style="width: 20%; text-align: center;">ભાવ</th>
+                        <th style="width: 40%; text-align: left;">વસ્તુ</th>
+                        <th style="width: 20%; text-align: right;">વજન/qty</th>
+                        <th style="width: 20%; text-align: right;">ભાવ</th>
                         <th style="width: 20%; text-align: right;">રકમ</th>
                     </tr></thead>
                     <tbody>${itemsHtml}</tbody>
@@ -118,8 +145,14 @@ function buildHtmlReceipt(
                     આભાર! ફરી પધારશો.<br/>
                 </div>
                 
-                <!-- This empty div forces a page break, which triggers the thermal printer to cut the paper -->
+                <!-- Android spooler ignores CSS padding, so we must insert physical spaces to feed paper out for a tear -->
+                <p>&nbsp;</p>
+                <p>&nbsp;</p>
+                <p>&nbsp;</p>
+                <p>&nbsp;</p>
+                <!-- Driver hints for auto-cut -->
                 <div style="page-break-after: always;"></div>
+                <script>window.print();</script>
             </body>
         </html>
     `;
