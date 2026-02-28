@@ -1,8 +1,10 @@
-import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { db, Sale } from '../db/database';
 import BillDetailsModal from '../components/BillDetailsModal';
+import { MaterialIcons } from '@expo/vector-icons';
 
 export default function AnalyticsScreen() {
     const [filter, setFilter] = useState<'today' | 'all'>('today');
@@ -10,10 +12,42 @@ export default function AnalyticsScreen() {
     const [stats, setStats] = useState({ total: 0, cash: 0, upi: 0 });
     const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
     const [isModalVisible, setIsModalVisible] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
 
-    useEffect(() => {
+    useFocusEffect(
+        useCallback(() => {
+            loadSales();
+        }, [filter])
+    );
+
+    const onRefresh = useCallback(() => {
+        setRefreshing(true);
         loadSales();
+        setInterval(() => setRefreshing(false), 500);
     }, [filter]);
+
+    const confirmDeleteSale = (sale: Sale) => {
+        Alert.alert(
+            "વેચાણ કાઢી નાખો",
+            `શું તમે ખરેખર બિલ #${sale.id} કાઢી નાખવા માંગો છો?`,
+            [
+                { text: 'ના', style: 'cancel' },
+                { text: 'હા, કાઢી નાખો', style: 'destructive', onPress: () => deleteSale(sale.id) }
+            ]
+        );
+    };
+
+    const deleteSale = (id: number) => {
+        try {
+            db.withTransactionSync(() => {
+                db.runSync('DELETE FROM SaleItems WHERE sale_id = ?', [id]);
+                db.runSync('DELETE FROM Sales WHERE id = ?', [id]);
+            });
+            loadSales();
+        } catch (error) {
+            console.error("Failed to delete sale", error);
+        }
+    };
 
     const loadSales = () => {
         let query = 'SELECT * FROM Sales ORDER BY timestamp DESC';
@@ -74,21 +108,27 @@ export default function AnalyticsScreen() {
                 data={sales}
                 keyExtractor={item => item.id.toString()}
                 contentContainerStyle={styles.listContent}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
                 renderItem={({ item }) => (
-                    <TouchableOpacity
-                        style={styles.saleItem}
-                        onPress={() => {
-                            setSelectedSale(item);
-                            setIsModalVisible(true);
-                        }}
-                    >
-                        <View style={styles.saleInfo}>
-                            <Text style={styles.saleId}>બિલ #{item.id}</Text>
-                            <Text style={styles.saleMode}>{item.payment_mode === 'Cash' ? 'રોકડ' : 'UPI'}</Text>
-                        </View>
-                        <Text style={styles.saleTime}>{new Date(item.timestamp).toLocaleString('en-IN')}</Text>
-                        <Text style={styles.saleAmount}>₹{item.total_amount.toFixed(2)}</Text>
-                    </TouchableOpacity>
+                    <View style={styles.saleItemContainer}>
+                        <TouchableOpacity
+                            style={styles.saleItem}
+                            onPress={() => {
+                                setSelectedSale(item);
+                                setIsModalVisible(true);
+                            }}
+                        >
+                            <View style={styles.saleInfo}>
+                                <Text style={styles.saleId}>બિલ #{item.id}</Text>
+                                <Text style={styles.saleMode}>{item.payment_mode === 'Cash' ? 'રોકડ' : 'UPI'}</Text>
+                            </View>
+                            <Text style={styles.saleTime}>{new Date(item.timestamp).toLocaleString('en-IN')}</Text>
+                            <Text style={styles.saleAmount}>₹{item.total_amount.toFixed(2)}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={styles.deleteBtn} onPress={() => confirmDeleteSale(item)}>
+                            <MaterialIcons name="delete" size={24} color="#f44336" />
+                        </TouchableOpacity>
+                    </View>
                 )}
                 ListEmptyComponent={<Text style={styles.emptyText}>કોઈ વેચાણ મળ્યું નથી (No sales found)</Text>}
             />
@@ -119,11 +159,13 @@ const styles = StyleSheet.create({
 
     listHeader: { fontSize: 18, fontWeight: 'bold', marginHorizontal: 20, marginBottom: 10, color: '#333' },
     listContent: { paddingHorizontal: 20, paddingBottom: 20 },
-    saleItem: { flexDirection: 'row', justifyContent: 'space-between', padding: 15, borderBottomWidth: 1, borderColor: '#eee', alignItems: 'center' },
+    saleItemContainer: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: '#eee' },
+    saleItem: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 15, alignItems: 'center' },
     saleInfo: { width: '25%' },
     saleId: { fontSize: 16, fontWeight: 'bold', color: '#333' },
     saleMode: { fontSize: 12, color: '#888', marginTop: 4, fontWeight: 'bold' },
     saleTime: { fontSize: 14, color: '#666', flex: 1, textAlign: 'center' },
     saleAmount: { fontSize: 18, fontWeight: 'bold', color: '#f4511e', width: '25%', textAlign: 'right' },
+    deleteBtn: { padding: 15 },
     emptyText: { textAlign: 'center', marginTop: 30, color: '#999', fontSize: 16 }
 });

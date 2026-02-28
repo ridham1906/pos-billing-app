@@ -32,8 +32,8 @@ export const seedItems = [
   { category_id: 8, name: 'સિંધાલુ મીઠું', price: 50, type: 'weight', base_quantity: 1000 },
   { category_id: 8, name: 'સાકર દળેલી', price: 75, type: 'weight', base_quantity: 1000 },
   { category_id: 8, name: 'સંચર પાઉડર', price: 70, type: 'weight', base_quantity: 1000 },
-  { category_id: 8, name: 'જલજીરા 100 ગ્રામ', price: 20, type: 'weight', base_quantity: 100 },
+  { category_id: 8, name: 'જલજીરા 100 ગ્રામ', price: 20, type: 'qty', base_quantity: 1 },
   { category_id: 8, name: 'છાસ મસાલો', price: 60, type: 'qty', base_quantity: 1 },
-  { category_id: 8, name: 'ગરમ મસાલો 100 ગ્રામ', price: 50, type: 'weight', base_quantity: 100 },
+  { category_id: 8, name: 'ગરમ મસાલો 100 ગ્રામ', price: 50, type: 'qty', base_quantity: 1 },
   { category_id: 8, name: 'તેલ મિક્સ કરવાના', price: 30, type: 'qty', base_quantity: 1 },
 ];

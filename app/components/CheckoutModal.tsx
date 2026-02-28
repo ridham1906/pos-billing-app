@@ -10,11 +10,12 @@ import { ReceiptTemplate } from './ReceiptTemplate';
 interface CheckoutModalProps {
     visible: boolean;
     onClose: () => void;
+    onSuccess: (mode: 'Cash' | 'UPI', amount: number) => void;
 }
 
 type Step = 'PaymentSelection' | 'Printing' | 'Success' | 'PrintError';
 
-export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) {
+export default function CheckoutModal({ visible, onClose, onSuccess }: CheckoutModalProps) {
     const { cart, getTotal, checkout } = useCartStore();
     const { connectionStatus } = usePrinterStore();
 
@@ -51,9 +52,9 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
         const currentTotal = getTotal();
         setStep('Printing');
 
-        const saleId = checkout(mode);
-        if (saleId > 0) {
-            setPendingPrintData({ cart: currentCart, total: currentTotal, mode, saleId });
+        const result = checkout(mode);
+        if (result && result.saleId > 0) {
+            setPendingPrintData({ cart: currentCart, total: currentTotal, mode, saleId: result.saleId });
 
             // Wait for React to render the hidden template (even 1x1 size)
             setTimeout(async () => {
@@ -63,12 +64,15 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
                         throw new Error("Capture returned empty or failed");
                     }
 
-                    const result = await printReceipt(currentCart, currentTotal, mode, saleId, base64Image);
-                    setPrintResult(result);
+                    const printRes = await printReceipt(currentCart, currentTotal, mode, result.saleId, base64Image);
+                    setPrintResult(printRes);
 
-                    if (result === 'printed' || result === 'fallback') {
+                    if (printRes === 'printed' || printRes === 'fallback') {
                         setStep('Success');
-                        setTimeout(() => onClose(), 2500);
+                        setTimeout(() => {
+                            onClose();
+                            onSuccess(mode, currentTotal);
+                        }, 2500);
                     } else {
                         setStep('PrintError');
                     }
@@ -97,7 +101,10 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
 
                 if (result === 'printed' || result === 'fallback') {
                     setStep('Success');
-                    setTimeout(() => onClose(), 2500);
+                    setTimeout(() => {
+                        onClose();
+                        onSuccess(m, t);
+                    }, 2500);
                 } else {
                     setStep('PrintError');
                 }
@@ -110,7 +117,12 @@ export default function CheckoutModal({ visible, onClose }: CheckoutModalProps) 
 
     const handleSkipPrint = () => {
         setStep('Success');
-        setTimeout(() => onClose(), 1500);
+        setTimeout(() => {
+            if (pendingPrintData) {
+                onSuccess(pendingPrintData.mode, pendingPrintData.total);
+            }
+            onClose();
+        }, 1500);
     };
 
     const printerConnected = connectionStatus === 'connected';

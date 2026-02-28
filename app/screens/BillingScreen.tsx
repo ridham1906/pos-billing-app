@@ -1,33 +1,52 @@
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { RootStackParamList } from '../App';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useCartStore } from '../store/useCartStore';
+import { usePrinterStore } from '../store/usePrinterStore';
 import QuantityModal from '../components/QuantityModal';
 import CheckoutModal from '../components/CheckoutModal';
+import CashCalculatorModal from '../components/CashCalculatorModal';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Billing'>;
 
 export default function BillingScreen({ navigation }: Props) {
     const { categories, items } = useSettingsStore();
-    const { cart, addToCart, removeFromCart, updateQuantity, getTotal, clearCart } = useCartStore();
+    const { cart, addToCart, removeFromCart, updateQuantity, getTotal, clearCart, currentBillNo, fetchCurrentBillNo } = useCartStore();
+    const { connectionStatus, testPrint } = usePrinterStore();
 
     // null means all categories are selected
     const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
     const [selectedCartItemId, setSelectedCartItemId] = useState<number | null>(null);
     const [isQuantityModalVisible, setIsQuantityModalVisible] = useState(false);
     const [isCheckoutModalVisible, setIsCheckoutModalVisible] = useState(false);
+    const [isTesting, setIsTesting] = useState(false);
+    const [isCalcVisible, setIsCalcVisible] = useState(false);
+    const [checkoutCompletedTotal, setCheckoutCompletedTotal] = useState(0);
+
+    useEffect(() => {
+        fetchCurrentBillNo();
+    }, []);
 
     const handleCartItemPress = (itemId: number) => {
         setSelectedCartItemId(itemId);
         setIsQuantityModalVisible(true);
     };
 
-    const createNewBill = () => {
-        clearCart();
-    }
+    const handleCheckoutSuccess = (mode: 'Cash' | 'UPI', amount: number) => {
+        if (mode === 'Cash') {
+            setCheckoutCompletedTotal(amount);
+            setIsCalcVisible(true);
+        }
+    };
+
+    const handleTestPrint = async () => {
+        setIsTesting(true);
+        await testPrint();
+        setIsTesting(false);
+    };
 
     const selectedCartItem = cart.find(c => c.id === selectedCartItemId) || null;
 
@@ -37,9 +56,21 @@ export default function BillingScreen({ navigation }: Props) {
             <View style={styles.leftPanel}>
                 <View style={styles.headerRow}>
                     <Text style={styles.headerTitle}>વસ્તુઓ પસંદ કરો</Text>
-                    <TouchableOpacity onPress={createNewBill}>
-                        <Text style={styles.newBillBtn}> નવું બિલ </Text>
-                    </TouchableOpacity>
+                    <View style={styles.actionButtonsContainer}>
+                        <TouchableOpacity style={[styles.navBtn, styles.testBtn]} onPress={handleTestPrint} disabled={isTesting}>
+                            {isTesting ? (
+                                <ActivityIndicator size="small" color="#fff" />
+                            ) : (
+                                <>
+                                    <View style={[styles.printerDot, { backgroundColor: connectionStatus === 'connected' ? '#4caf50' : '#ff9800' }]} />
+                                    <Text style={styles.navBtnTextWhite}>ટેસ્ટ</Text>
+                                </>
+                            )}
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[styles.navBtn, styles.clearBtn]} onPress={clearCart}>
+                            <Text style={styles.navBtnTextWhite}>ક્લિયર</Text>
+                        </TouchableOpacity>
+                    </View>
                 </View>
 
                 {/* Categories Filter Strip */}
@@ -95,7 +126,7 @@ export default function BillingScreen({ navigation }: Props) {
             {/* Right Panel: Cart (Flex 1) */}
             <View style={styles.rightPanel}>
                 <View style={styles.cartHeader}>
-                    <Text style={styles.cartHeaderText}>બિલ</Text>
+                    <Text style={styles.cartHeaderText}>બિલ: #{currentBillNo}</Text>
                     <Text style={styles.cartHeaderText}> વસ્તુઓ: {cart.length}</Text>
                 </View>
 
@@ -144,6 +175,13 @@ export default function BillingScreen({ navigation }: Props) {
             <CheckoutModal
                 visible={isCheckoutModalVisible}
                 onClose={() => setIsCheckoutModalVisible(false)}
+                onSuccess={handleCheckoutSuccess}
+            />
+
+            <CashCalculatorModal
+                visible={isCalcVisible}
+                onClose={() => setIsCalcVisible(false)}
+                billAmount={checkoutCompletedTotal}
             />
         </SafeAreaView>
     );
@@ -154,12 +192,16 @@ const styles = StyleSheet.create({
     leftPanel: { flex: 2, backgroundColor: '#fff', borderRightWidth: 1, borderColor: '#ddd' },
     rightPanel: { flex: 1, backgroundColor: '#fafafa', display: 'flex' },
 
-    headerRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee' },
+    headerRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee', alignItems: 'center' },
     headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#333' },
+    actionButtonsContainer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     navButtons: { flexDirection: 'row', gap: 10 },
-    navBtn: { backgroundColor: '#e0e0e0', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4 },
+    navBtn: { backgroundColor: '#e0e0e0', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
     navBtnText: { fontSize: 14, fontWeight: '600' },
-    newBillBtn: { fontSize: 14, fontWeight: '600', backgroundColor: '#f4511e', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, color: '#fff' },
+    navBtnTextWhite: { fontSize: 14, fontWeight: '600', color: '#fff', paddingTop: 2 },
+    testBtn: { backgroundColor: '#3f51b5' },
+    clearBtn: { backgroundColor: '#f44336' },
+    printerDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
 
     categorySelect: { borderBottomWidth: 1, borderColor: '#eee', backgroundColor: '#fff' },
     catScrollContent: { paddingHorizontal: 16, paddingVertical: 12 },
@@ -173,11 +215,12 @@ const styles = StyleSheet.create({
     categoryTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: 10, color: '#444' },
     itemsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     itemCard: { width: '31%', backgroundColor: '#f8f9fa', padding: 15, borderRadius: 8, borderWidth: 1, borderColor: '#eee', alignItems: 'center' },
-    itemName: { fontSize: 20, fontWeight: 'bold',textAlign: 'center', marginBottom: 5, color: '#333' },
+    itemName: { fontSize: 20, fontWeight: 'bold', textAlign: 'center', marginBottom: 5, color: '#333' },
     itemPrice: { fontSize: 14, fontWeight: 'bold', color: '#f4511e' },
 
-    cartHeader: { flexDirection: 'row', justifyContent: 'space-between', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee' },
-    cartHeaderText: {fontSize: 20, fontWeight: 'bold'},
+    cartHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee' },
+    calcIconBtn: { paddingHorizontal: 10 },
+    cartHeaderText: { fontSize: 20, fontWeight: 'bold' },
     cartItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderBottomWidth: 1, borderColor: '#eee' },
     cartItemName: { flex: 1, fontSize: 16, fontWeight: '600' },
     cartItemQty: { flex: 1, fontSize: 16, fontWeight: 'bold', color: '#333', textAlign: 'center' },

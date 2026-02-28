@@ -125,9 +125,9 @@ export const usePrinterStore = create<PrinterState>((set, get) => {
             const receipt = buildTestReceipt();
             const success = await printerManager.print(receipt);
             if (success) {
-                Alert.alert('Success', 'Test receipt sent to printer!');
+                Alert.alert('સફળ', 'ટેસ્ટ પ્રિન્ટ પ્રિન્ટર પર મોકલવામાં આવી છે!');
             } else {
-                Alert.alert('Print Failed', 'Could not send data to printer');
+                Alert.alert('પ્રિન્ટર ભૂલ', 'ટેસ્ટ પ્રિન્ટ નિષ્ફળ. કૃપા કરીને પ્રિન્ટર ચાલુ છે કે નહિ તે ચકાસો.');
             }
             return success;
         },
