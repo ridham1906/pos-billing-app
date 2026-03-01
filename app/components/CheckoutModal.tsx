@@ -3,8 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import ViewShot from 'react-native-view-shot';
 import { useCartStore } from '../store/useCartStore';
-import { usePrinterStore } from '../store/usePrinterStore';
-import { printReceipt, PrintResult } from '../utils/printService';
+import { printReceipt } from '../utils/printService';
 import { ReceiptTemplate } from './ReceiptTemplate';
 
 interface CheckoutModalProps {
@@ -19,7 +18,6 @@ export default function CheckoutModal({ visible, onClose, onSuccess }: CheckoutM
     const { cart, getTotal, checkout } = useCartStore();
 
     const [step, setStep] = useState<Step>('PaymentSelection');
-    const [pendingMode, setPendingMode] = useState<'Cash' | 'UPI'>('Cash');
 
     const scaleAnim = useRef(new Animated.Value(0)).current;
     const receiptRef = useRef<ViewShot>(null);
@@ -50,7 +48,6 @@ export default function CheckoutModal({ visible, onClose, onSuccess }: CheckoutM
     const handlePayment = async (mode: 'Cash' | 'UPI') => {
         const currentCart = [...cart];
         const currentTotal = getTotal();
-        setPendingMode(mode);
         setStep('Printing');
 
         setReceiptData({ cart: currentCart, total: currentTotal, mode, saleId: 0 });
@@ -111,12 +108,12 @@ export default function CheckoutModal({ visible, onClose, onSuccess }: CheckoutM
                                 <Text style={styles.totalDisplay}>કુલ: ₹{getTotal().toFixed(2)}</Text>
 
                                 <View style={styles.btnRow}>
-                                    <TouchableOpacity style={[styles.paymentBtn, styles.upiBtn]} onPress={() => handlePayment('UPI')}>
+                                    <TouchableOpacity style={[styles.paymentBtn, styles.upiBtn]} onPress={() => handlePayment('UPI')} disabled={step !== 'PaymentSelection'}>
                                         <MaterialIcons name="qr-code-scanner" size={32} color="white" />
                                         <Text style={styles.paymentBtnText}>UPI</Text>
                                     </TouchableOpacity>
 
-                                    <TouchableOpacity style={[styles.paymentBtn, styles.cashBtn]} onPress={() => handlePayment('Cash')}>
+                                    <TouchableOpacity style={[styles.paymentBtn, styles.cashBtn]} onPress={() => handlePayment('Cash')} disabled={step !== 'PaymentSelection'}>
                                         <MaterialIcons name="payments" size={32} color="white" />
                                         <Text style={styles.paymentBtnText}>રોકડ</Text>
                                     </TouchableOpacity>

@@ -34,7 +34,7 @@ export default function SalesScreen() {
     const onRefresh = useCallback(() => {
         setRefreshing(true);
         loadSales();
-        setInterval(() => setRefreshing(false), 500);
+        setTimeout(() => setRefreshing(false), 500);
     }, [filter]);
 
     const confirmDeleteSale = (sale: Sale) => {

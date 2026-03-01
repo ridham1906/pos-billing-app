@@ -69,18 +69,17 @@ export const usePrinterStore = create<PrinterState>((set, get) => {
 
                 const connected = await printerManager.connect(ip, port);
                 if (connected) {
-                    Alert.alert('Connected!', `Printer at ${ip}:${port} connected successfully.`);
+                    Alert.alert('સફળ', `પ્રિન્ટર ${ip}:${port} સાથે જોડાયું.`);
                 } else {
-                    const status = printerManager.getStatus();
                     Alert.alert(
-                        'Connection Failed',
-                        `Saved printer config but could not connect to ${ip}:${port}\n\nError: ${status.lastError || 'Timeout'}\n\nMake sure printer is ON and on the same network.`
+                        'જોડાણ નિષ્ફળ',
+                        `પ્રિન્ટર સેટિંગ સેવ થયી પણ ${ip}:${port} સાથે જોડાયું નથી. પ્રિન્ટર ચાલુ છે કે નહીં તે ચેક કરો.`
                     );
                 }
                 return connected;
             } catch (e: any) {
                 console.error('[PrinterStore] Save config error:', e);
-                Alert.alert('Error', `Failed to save: ${e?.message}`);
+                Alert.alert('ભૂલ', `સેવ કરવામાં નિષ્ફળ: ${e?.message}`);
                 set({ lastError: e?.message || 'Failed to save config' });
                 return false;
             }
@@ -89,15 +88,14 @@ export const usePrinterStore = create<PrinterState>((set, get) => {
         connect: async () => {
             const { config } = get();
             if (!config) {
-                Alert.alert('Printer Error', 'No printer configured. Add printer IP first.');
+                Alert.alert('પ્રિન્ટર ભૂલ', 'પ્રિન્ટર સેટ નથી. સેટિંગ્સમાં પ્રિન્ટર IP ઉમેરો.');
                 return false;
             }
             const result = await printerManager.connect(config.ip, config.port);
             if (result) {
-                Alert.alert('Connected!', `${config.ip}:${config.port}`);
+                Alert.alert('સફળ', `${config.ip}:${config.port} સાથે જોડાયું!`);
             } else {
-                const status = printerManager.getStatus();
-                Alert.alert('Connection Failed', `${config.ip}:${config.port}\n\n${status.lastError || 'Timeout'}`);
+                Alert.alert('જોડાણ નિષ્ફળ', `${config.ip}:${config.port} સાથે જોડાયું નથી.`);
             }
             return result;
         },
