@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, Switch, Alert } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { useState, useEffect } from 'react';
 
 export interface ItemData {
@@ -26,7 +26,8 @@ export default function ItemModal({ visible, onClose, onAdd, initialItem }: Item
             if (initialItem) {
                 setName(initialItem.name);
                 setPrice(initialItem.price.toString());
-                setBaseQuantity(initialItem.baseQuantity.toString());
+                const displayQty = initialItem.type === 'weight' ? (initialItem.baseQuantity / 1000) : initialItem.baseQuantity;
+                setBaseQuantity(displayQty.toString());
                 setIsQtyType(initialItem.type === 'qty');
             } else {
                 setName('');
@@ -43,14 +44,15 @@ export default function ItemModal({ visible, onClose, onAdd, initialItem }: Item
             return;
         }
         const numericPrice = parseFloat(price);
-        const numericQty = parseInt(baseQuantity, 10);
+        const numericQty = parseFloat(baseQuantity);
 
         if (isNaN(numericPrice) || isNaN(numericQty) || numericQty <= 0) {
             Alert.alert("ભૂલ", "કૃપા કરીને સાચા આંકડા દાખલ કરો.");
             return;
         }
 
-        onAdd(name.trim(), numericPrice, isQtyType ? 'qty' : 'weight', numericQty);
+        const finalQty = isQtyType ? Math.round(numericQty) : numericQty * 1000;
+        onAdd(name.trim(), numericPrice, isQtyType ? 'qty' : 'weight', finalQty);
         onClose();
     };
 
@@ -63,7 +65,10 @@ export default function ItemModal({ visible, onClose, onAdd, initialItem }: Item
             visible={visible}
             onRequestClose={onClose}
         >
-            <View style={styles.overlay}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={styles.overlay}
+            >
                 <View style={styles.modalView}>
                     <Text style={styles.title}>{initialItem ? "વસ્તુ અપડેટ કરો" : "નવી વસ્તુ ઉમેરો"}</Text>
 
@@ -100,7 +105,7 @@ export default function ItemModal({ visible, onClose, onAdd, initialItem }: Item
                         />
                         <TextInput
                             style={[styles.input, { flex: 1, marginBottom: 0 }]}
-                            placeholder={isQtyType ? "કેટલા નંગ ?" : "કુલ વજન ? (grams)"}
+                            placeholder={isQtyType ? "કેટલા નંગ ?" : "કુલ વજન ? (kg)"}
                             value={baseQuantity}
                             onChangeText={setBaseQuantity}
                             keyboardType="numeric"
@@ -116,7 +121,7 @@ export default function ItemModal({ visible, onClose, onAdd, initialItem }: Item
                         </TouchableOpacity>
                     </View>
                 </View>
-            </View>
+            </KeyboardAvoidingView>
         </Modal>
     );
 }

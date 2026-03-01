@@ -1,2 +1,4 @@
 context.md
 .agents
+node_modules
+release_apk/

@@ -7,16 +7,19 @@ export interface CartItem extends Item {
 
 interface CartState {
     cart: CartItem[];
+    currentBillNo: number;
     addToCart: (item: Item, quantity?: number) => void;
     removeFromCart: (itemId: number) => void;
     updateQuantity: (itemId: number, quantity: number) => void;
     clearCart: () => void;
     getTotal: () => number;
-    checkout: (paymentMode: 'Cash' | 'UPI') => number;
+    checkout: (paymentMode: 'Cash' | 'UPI') => { saleId: number, amount: number } | null;
+    fetchCurrentBillNo: () => void;
 }
 
 export const useCartStore = create<CartState>((set, get) => ({
     cart: [],
+    currentBillNo: 1,
     addToCart: (item, quantity) => {
         const { cart } = get();
         const existing = cart.find(c => c.id === item.id);
@@ -56,7 +59,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     },
     checkout: (paymentMode) => {
         const { cart, getTotal, clearCart } = get();
-        if (cart.length === 0) return 0;
+        if (cart.length === 0) return null;
         const total = getTotal();
         const timestamp = new Date().toISOString();
         let saleId = 0;
@@ -73,6 +76,16 @@ export const useCartStore = create<CartState>((set, get) => ({
         });
 
         clearCart();
-        return saleId;
+        get().fetchCurrentBillNo();
+        return { saleId, amount: total };
+    },
+    fetchCurrentBillNo: () => {
+        try {
+            const result = db.getFirstSync<{ id: number | null }>('SELECT MAX(id) as id FROM Sales');
+            const nextId = result && result.id ? result.id + 1 : 1;
+            set({ currentBillNo: nextId });
+        } catch (e) {
+            console.error("Failed to fetch next bill no:", e);
+        }
     }
 }));
