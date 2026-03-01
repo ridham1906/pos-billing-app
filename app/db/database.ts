@@ -5,47 +5,39 @@ import { seedCategories, seedItems } from '../constants/seedData';
 export const db = SQLite.openDatabaseSync('patelMasala.db');
 
 export interface Category {
-    id: number;
-    name: string;
+  id: number;
+  name: string;
 }
 
 export interface Item {
-    id: number;
-    category_id: number;
-    name: string;
-    price: number;
-    type: 'weight' | 'qty';
-    base_quantity: number;
+  id: number;
+  category_id: number;
+  name: string;
+  price: number;
+  type: 'weight' | 'qty';
+  base_quantity: number;
 }
 
 export interface Sale {
-    id: number;
-    total_amount: number;
-    timestamp: string;
-    payment_mode: 'Cash' | 'UPI';
+  id: number;
+  total_amount: number;
+  timestamp: string;
+  payment_mode: 'Cash' | 'UPI';
 }
 
 export interface SaleItem {
-    id: number;
-    sale_id: number;
-    item_id: number;
-    quantity: number;
-    amount: number;
+  id: number;
+  sale_id: number;
+  item_id: number;
+  quantity: number;
+  amount: number;
 }
 
 export const initDatabase = () => {
-    // Force drop tables sequentially to perfectly initialize updated seed data (Requested by User)
-    try {
-        db.execSync('DROP TABLE IF EXISTS SaleItems;');
-        db.execSync('DROP TABLE IF EXISTS Sales;');
-        db.execSync('DROP TABLE IF EXISTS Items;');
-        db.execSync('DROP TABLE IF EXISTS Categories;');
-    } catch (e) {
-        console.error("Drop table failed:", e);
-    }
+  db.execSync('PRAGMA foreign_keys = ON;');
 
-    // Create tables
-    db.execSync(`
+  // Create tables
+  db.execSync(`
     CREATE TABLE IF NOT EXISTS Categories (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL
@@ -75,14 +67,14 @@ export const initDatabase = () => {
     );
   `);
 
-    // Seed DB if it's empty
-    const categoriesCount = db.getFirstSync<{ count: number }>('SELECT COUNT(*) as count FROM Categories');
-    if (categoriesCount && categoriesCount.count === 0) {
-        seedCategories.forEach((cat) => {
-            db.runSync('INSERT INTO Categories (id, name) VALUES (?, ?)', [cat.id, cat.name]);
-        });
-        seedItems.forEach((item) => {
-            db.runSync('INSERT INTO Items (category_id, name, price, type, base_quantity) VALUES (?, ?, ?, ?, ?)', [item.category_id, item.name, item.price, item.type, item.base_quantity]);
-        });
-    }
+  // Seed DB if it's empty
+  const categoriesCount = db.getFirstSync<{ count: number }>('SELECT COUNT(*) as count FROM Categories');
+  if (categoriesCount && categoriesCount.count === 0) {
+    seedCategories.forEach((cat) => {
+      db.runSync('INSERT INTO Categories (id, name) VALUES (?, ?)', [cat.id, cat.name]);
+    });
+    seedItems.forEach((item) => {
+      db.runSync('INSERT INTO Items (category_id, name, price, type, base_quantity) VALUES (?, ?, ?, ?, ?)', [item.category_id, item.name, item.price, item.type, item.base_quantity]);
+    });
+  }
 };
