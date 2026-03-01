@@ -5,7 +5,7 @@
 ## Features
 - Pos Style billing screen
 - smart item managing in cart
-- Pos bill Printing (Silent Printing with fallback to system print)
+- PoS bill Printing (Silent Printing with safety check and auto-connection)
 - Sales tracking
 - Easy to use
 - System is in Gujarati language
