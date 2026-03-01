@@ -1,6 +1,7 @@
 import { CartItem } from '../store/useCartStore';
 import { toByteArray } from 'base64-js';
 import UPNG from 'upng-js';
+import { formatWeight } from './formatWeight';
 
 const ESC = 0x1B;
 const GS = 0x1D;
@@ -217,7 +218,7 @@ export function buildReceipt(
         const amount = (item.price / baseQty) * item.quantity;
         const qtyLabel = item.type === 'qty'
             ? `${item.quantity} નંગ`
-            : `${(item.quantity / 1000).toFixed(2)}kg`;
+            : formatWeight(item.quantity);
 
         const name = truncate(item.name, 14);
         p.push(text(`${padR(name, 16)}${padR(qtyLabel, 8)}${padL(amount.toFixed(0), 8)}\n`));

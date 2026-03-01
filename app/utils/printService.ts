@@ -2,6 +2,7 @@ import * as Print from 'expo-print';
 import { CartItem } from '../store/useCartStore';
 import { buildImageReceipt } from './escpos';
 import { printerManager } from './printerManager';
+import { formatWeight } from './formatWeight';
 
 export type PrintResult = 'printed' | 'fallback' | 'failed';
 
@@ -90,7 +91,7 @@ function buildHtmlReceipt(
     const itemsHtml = cart.map(item => {
         const baseQty = item.base_quantity || (item.type === 'qty' ? 1 : 1000);
         const amount = (item.price / baseQty) * item.quantity;
-        const qtyLabel = item.type === 'qty' ? `${item.quantity} નંગ` : `${item.quantity / 1000}kg`;
+        const qtyLabel = item.type === 'qty' ? `${item.quantity} નંગ` : formatWeight(item.quantity);
         return `
         <tr>
             <td style="text-align: left; padding: 4px 0;">${item.name}</td>

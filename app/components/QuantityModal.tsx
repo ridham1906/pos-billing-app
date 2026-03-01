@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { CartItem } from '../store/useCartStore';
+import { formatWeight } from '../utils/formatWeight';
 
 interface QuantityModalProps {
     visible: boolean;
@@ -21,8 +22,8 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
         const newQty = Math.max(0, item.quantity + delta);
         onUpdateQuantity(item.id, newQty);
     };
-    
-    const closeModal = ()=> {
+
+    const closeModal = () => {
         setIsDecreaseMode(false);
         onClose();
     }
@@ -54,12 +55,12 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
 
                     <Text style={styles.title}>{item.name}</Text>
                     <Text style={styles.basePrice}>
-                        ભાવ: ₹{item.price} {isQty ? `/ ${baseQty} નંગ (Qty)` : `/ ${baseQty / 1000}kg`}
+                        ભાવ: ₹{item.price} {isQty ? `/ ${baseQty} નંગ (Qty)` : `/ ${formatWeight(baseQty)}`}
                     </Text>
 
                     <View style={styles.infoBox}>
                         <Text style={styles.currentQtyText}>
-                            {isQty ? 'નંગ:' : 'વજન:'} <Text style={styles.boldText}>{isQty ? item.quantity : `${item.quantity / 1000}kg`}</Text>
+                            {isQty ? 'નંગ:' : 'વજન:'} <Text style={styles.boldText}>{isQty ? item.quantity : formatWeight(item.quantity)}</Text>
                         </Text>
                         <Text style={styles.currentPriceText}>
                             કુલ: <Text style={styles.boldText}>₹{currentPrice.toFixed(2)}</Text>

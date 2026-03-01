@@ -10,6 +10,7 @@ import QuantityModal from '../components/QuantityModal';
 import CheckoutModal from '../components/CheckoutModal';
 import CashCalculatorModal from '../components/CashCalculatorModal';
 import ConfirmModal from '../components/ConfirmModal';
+import { formatWeight } from '../utils/formatWeight';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Billing'>;
 
@@ -142,7 +143,7 @@ export default function BillingScreen({ navigation }: Props) {
                             <TouchableOpacity style={styles.cartItem} onPress={() => handleCartItemPress(item.id)}>
                                 <Text style={styles.cartItemName}>{item.name}</Text>
                                 <Text style={styles.cartItemQty}>
-                                    {item.type === 'qty' ? `${item.quantity} નંગ` : `${item.quantity / 1000}kg`}
+                                    {item.type === 'qty' ? `${item.quantity} નંગ` : formatWeight(item.quantity)}
                                 </Text>
                                 <Text style={styles.cartItemTotal}>₹{amount.toFixed(2)}</Text>
                             </TouchableOpacity>
@@ -209,7 +210,7 @@ const styles = StyleSheet.create({
     headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#333' },
     actionButtonsContainer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     navButtons: { flexDirection: 'row', gap: 10 },
-    navBtn: { backgroundColor: '#e0e0e0', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+    navBtn: { backgroundColor: '#e0e0e0', paddingHorizontal: 12, paddingVertical: 2, borderRadius: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
     navBtnText: { fontSize: 14, fontWeight: '600' },
     navBtnTextWhite: { fontSize: 14, fontWeight: '600', color: '#fff', paddingTop: 2 },
     testBtn: { backgroundColor: '#3f51b5' },

@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, Modal, TouchableOpacity, FlatList } from 'react-native';
 import { useState, useEffect } from 'react';
 import { db, Sale } from '../db/database';
+import { formatWeight } from '../utils/formatWeight';
 
 interface BillDetailsModalProps {
     visible: boolean;
@@ -70,7 +71,7 @@ export default function BillDetailsModal({ visible, sale, onClose }: BillDetails
                             <View style={styles.row}>
                                 <Text style={[styles.td, { flex: 2, fontWeight: 'bold' }]}>{item.name}</Text>
                                 <Text style={[styles.td, { flex: 1, textAlign: 'center', color: '#666' }]}>
-                                    {item.type === 'qty' ? `${item.quantity} નંગ` : `${item.quantity / 1000}kg`}
+                                    {item.type === 'qty' ? `${item.quantity} નંગ` : formatWeight(item.quantity)}
                                 </Text>
                                 <Text style={[styles.td, { flex: 1, textAlign: 'right', color: '#f4511e', fontWeight: 'bold' }]}>
                                     ₹{item.amount.toFixed(2)}
