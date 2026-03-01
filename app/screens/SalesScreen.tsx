@@ -69,7 +69,7 @@ export default function SalesScreen() {
                     const base64Image = await receiptRef.current?.capture?.();
                     if (base64Image) {
                         const result = await printReceipt(items, sale.total_amount, sale.payment_mode as 'Cash' | 'UPI', sale.id, base64Image);
-                        if (result === 'printed' || result === 'fallback') {
+                        if (result === 'printed') {
                             Alert.alert('પ્રિન્ટ સફળ', 'પ્રિન્ટ સફળતાપૂર્વક થઈ ગઈ છે.');
                         } else {
                             Alert.alert('પ્રિન્ટ નિષ્ફળ', 'પ્રિન્ટર સાથે કનેક્ટ કરી શકાયું નથી.');

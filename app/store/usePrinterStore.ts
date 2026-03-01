@@ -109,15 +109,16 @@ export const usePrinterStore = create<PrinterState>((set, get) => {
         testPrint: async () => {
             const { config } = get();
             if (!config) {
-                Alert.alert('Printer Error', 'No printer configured');
+                Alert.alert('પ્રિન્ટર ભૂલ', 'પ્રિન્ટર સેટ નથી. સેટિંગ્સમાં પ્રિન્ટર ઉમેરો.');
                 return false;
             }
+
+            const troubleshootMsg = '1. ટેબલેટનું WiFi ચાલુ છે કે નહીં તે ચેક કરો\n2. ટેબલેટ WiFi સાથે જોડાયેલું છે કે નહીં તે ચેક કરો\n3. પ્રિન્ટર ચાલુ છે કે નહીં તે ચેક કરો\n4. પ્રિન્ટરનું WiFi ચાલુ છે કે નહીં તે ચેક કરો\n5. WiFi અને પ્રિન્ટર બંધ કરો અને ફરીથી ચાલુ કરો';
 
             if (!printerManager.isConnected()) {
                 const connected = await printerManager.connect(config.ip, config.port);
                 if (!connected) {
-                    const status = printerManager.getStatus();
-                    Alert.alert('Connection Failed', `${config.ip}:${config.port}\n\n${status.lastError || 'Unknown error'}`);
+                    Alert.alert('પ્રિન્ટર જોડાયું નથી', troubleshootMsg);
                     return false;
                 }
             }
@@ -127,7 +128,7 @@ export const usePrinterStore = create<PrinterState>((set, get) => {
             if (success) {
                 Alert.alert('સફળ', 'ટેસ્ટ પ્રિન્ટ પ્રિન્ટર પર મોકલવામાં આવી છે!');
             } else {
-                Alert.alert('પ્રિન્ટર ભૂલ', 'ટેસ્ટ પ્રિન્ટ નિષ્ફળ. કૃપા કરીને પ્રિન્ટર ચાલુ છે કે નહિ તે ચકાસો.');
+                Alert.alert('પ્રિન્ટ નિષ્ફળ', troubleshootMsg);
             }
             return success;
         },

@@ -96,17 +96,24 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
                                 </TouchableOpacity>
                             </>
                         ) : (
-                            <>
-                                <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(250)}>
-                                    <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 250g' : '+ 250g'}</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(500)}>
-                                    <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 500g' : '+ 500g'}</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(1000)}>
-                                    <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 1kg' : '+ 1kg'}</Text>
-                                </TouchableOpacity>
-                            </>
+                            <View style={styles.weightGrid}>
+                                <View style={styles.weightRow}>
+                                    <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(100)}>
+                                        <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 100g' : '+ 100g'}</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(250)}>
+                                        <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 250g' : '+ 250g'}</Text>
+                                    </TouchableOpacity>
+                                </View>
+                                <View style={styles.weightRow}>
+                                    <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(500)}>
+                                        <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 500g' : '+ 500g'}</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(1000)}>
+                                        <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 1kg' : '+ 1kg'}</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
                         )}
                     </View>
 
@@ -194,6 +201,8 @@ const styles = StyleSheet.create({
     btnAdd: { backgroundColor: '#e8f5e9', borderWidth: 1, borderColor: '#4caf50' },
     btnSub: { backgroundColor: '#ffebee', borderWidth: 1, borderColor: '#f44336' },
     actionBtnText: { fontSize: 18, fontWeight: 'bold', color: '#333' },
+    weightGrid: { width: '100%', gap: 12, marginBottom: 24 },
+    weightRow: { flexDirection: 'row', gap: 12 },
 
     closeBtn: {
         width: '100%',
