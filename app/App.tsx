@@ -1,8 +1,8 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useState, useRef, useCallback } from 'react';
+import { Text, View, AppState, AppStateStatus } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as NavigationBar from 'expo-navigation-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initDatabase } from './db/database';
 import { useSettingsStore } from './store/useSettingsStore';
 import { initPrinterTable, usePrinterStore } from './store/usePrinterStore';
+import PrinterConnectionModal from './components/PrinterConnectionModal';
 
 import BillingScreen from './screens/BillingScreen';
 import SalesScreen from './screens/SalesScreen';
@@ -25,10 +26,11 @@ const Tab = createBottomTabNavigator<RootStackParamList>();
 
 export default function App() {
   const [dbInitialized, setDbInitialized] = useState(false);
+  const [showPrinterModal, setShowPrinterModal] = useState(false);
   const loadData = useSettingsStore(state => state.loadData);
+  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
 
   useEffect(() => {
-    // Hide system navigation bar for full screen mode
     NavigationBar.setVisibilityAsync("hidden");
 
     try {
@@ -41,6 +43,33 @@ export default function App() {
       console.error("Database initialization failed", e);
     }
   }, [loadData]);
+
+  useEffect(() => {
+    if (!dbInitialized) return;
+    const config = usePrinterStore.getState().config;
+    if (config) {
+      const timer = setTimeout(() => setShowPrinterModal(true), 500);
+      return () => clearTimeout(timer);
+    }
+  }, [dbInitialized]);
+
+  const handleAppStateChange = useCallback((nextState: AppStateStatus) => {
+    const prev = appStateRef.current;
+    appStateRef.current = nextState;
+
+    if ((prev === 'background' || prev === 'inactive') && nextState === 'active') {
+      NavigationBar.setVisibilityAsync("hidden");
+      const config = usePrinterStore.getState().config;
+      if (config) {
+        setShowPrinterModal(true);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', handleAppStateChange);
+    return () => sub.remove();
+  }, [handleAppStateChange]);
 
   if (!dbInitialized) {
     return (
@@ -94,6 +123,10 @@ export default function App() {
         </Tab.Navigator>
         <StatusBar hidden={true} />
       </NavigationContainer>
+      <PrinterConnectionModal
+        visible={showPrinterModal}
+        onDismiss={() => setShowPrinterModal(false)}
+      />
     </SafeAreaProvider>
   );
 }

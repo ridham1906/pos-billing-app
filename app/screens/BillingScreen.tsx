@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ScrollView, Modal, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState, useEffect } from 'react';
@@ -10,12 +10,13 @@ import QuantityModal from '../components/QuantityModal';
 import CheckoutModal from '../components/CheckoutModal';
 import CashCalculatorModal from '../components/CashCalculatorModal';
 import ConfirmModal from '../components/ConfirmModal';
+import { formatWeight } from '../utils/formatWeight';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Billing'>;
 
 export default function BillingScreen({ navigation }: Props) {
     const { categories, items } = useSettingsStore();
-    const { cart, addToCart, removeFromCart, updateQuantity, getTotal, clearCart, currentBillNo, fetchCurrentBillNo } = useCartStore();
+    const { cart, addToCart, removeFromCart, updateQuantity, getTotal, clearCart, currentBillNo, fetchCurrentBillNo, lastBillAmount } = useCartStore();
     const { connectionStatus, testPrint } = usePrinterStore();
 
     // null means all categories are selected
@@ -27,6 +28,7 @@ export default function BillingScreen({ navigation }: Props) {
     const [isCalcVisible, setIsCalcVisible] = useState(false);
     const [checkoutCompletedTotal, setCheckoutCompletedTotal] = useState(0);
     const [isClearConfirmVisible, setIsClearConfirmVisible] = useState(false);
+    const [isPrinterAlertVisible, setIsPrinterAlertVisible] = useState(false);
 
     useEffect(() => {
         fetchCurrentBillNo();
@@ -129,7 +131,10 @@ export default function BillingScreen({ navigation }: Props) {
             <View style={styles.rightPanel}>
                 <View style={styles.cartHeader}>
                     <Text style={styles.cartHeaderText}>બિલ: #{currentBillNo}</Text>
-                    <Text style={styles.cartHeaderText}> વસ્તુઓ: {cart.length}</Text>
+                    {lastBillAmount !== null && (
+                        <Text style={styles.lastBillText}>₹{lastBillAmount.toFixed(2)}</Text>
+                    )}
+                    <Text style={styles.cartHeaderText}>વસ્તુઓ: {cart.length}</Text>
                 </View>
 
                 <FlatList
@@ -142,7 +147,7 @@ export default function BillingScreen({ navigation }: Props) {
                             <TouchableOpacity style={styles.cartItem} onPress={() => handleCartItemPress(item.id)}>
                                 <Text style={styles.cartItemName}>{item.name}</Text>
                                 <Text style={styles.cartItemQty}>
-                                    {item.type === 'qty' ? `${item.quantity} નંગ` : `${item.quantity / 1000}kg`}
+                                    {item.type === 'qty' ? `${item.quantity} નંગ` : formatWeight(item.quantity)}
                                 </Text>
                                 <Text style={styles.cartItemTotal}>₹{amount.toFixed(2)}</Text>
                             </TouchableOpacity>
@@ -158,7 +163,13 @@ export default function BillingScreen({ navigation }: Props) {
                     </View>
                     <TouchableOpacity
                         style={[styles.checkoutBtn, cart.length === 0 && styles.disabledBtn]}
-                        onPress={() => setIsCheckoutModalVisible(true)}
+                        onPress={() => {
+                            if (connectionStatus !== 'connected') {
+                                setIsPrinterAlertVisible(true);
+                                return;
+                            }
+                            setIsCheckoutModalVisible(true);
+                        }}
                         disabled={cart.length === 0}
                     >
                         <Text style={styles.checkoutText}>બિલ બનાવો</Text>
@@ -196,6 +207,18 @@ export default function BillingScreen({ navigation }: Props) {
                     setIsClearConfirmVisible(false);
                 }}
             />
+
+            <Modal animationType="fade" transparent visible={isPrinterAlertVisible} onRequestClose={() => setIsPrinterAlertVisible(false)}>
+                <View style={styles.alertOverlay}>
+                    <View style={styles.alertBox}>
+                        <Text style={styles.alertTitle}>પ્રિન્ટર જોડાયેલ નથી</Text>
+                        <Text style={styles.alertMsg}>ટેસ્ટ બટન દબાવી પ્રિન્ટર જોડો.</Text>
+                        <TouchableOpacity style={styles.alertOkBtn} onPress={() => setIsPrinterAlertVisible(false)}>
+                            <Text style={styles.alertOkText}>ઠીક છે</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
         </SafeAreaView>
     );
 }
@@ -209,7 +232,7 @@ const styles = StyleSheet.create({
     headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#333' },
     actionButtonsContainer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     navButtons: { flexDirection: 'row', gap: 10 },
-    navBtn: { backgroundColor: '#e0e0e0', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+    navBtn: { backgroundColor: '#e0e0e0', paddingHorizontal: 12, paddingVertical: 2, borderRadius: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
     navBtnText: { fontSize: 14, fontWeight: '600' },
     navBtnTextWhite: { fontSize: 14, fontWeight: '600', color: '#fff', paddingTop: 2 },
     testBtn: { backgroundColor: '#3f51b5' },
@@ -234,6 +257,7 @@ const styles = StyleSheet.create({
     cartHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#eee' },
     calcIconBtn: { paddingHorizontal: 10 },
     cartHeaderText: { fontSize: 20, fontWeight: 'bold' },
+    lastBillText: { fontSize: 18, fontWeight: 'bold', color: '#f44336' },
     cartItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderBottomWidth: 1, borderColor: '#eee' },
     cartItemName: { flex: 1, fontSize: 16, fontWeight: '600' },
     cartItemQty: { flex: 1, fontSize: 16, fontWeight: 'bold', color: '#333', textAlign: 'center' },
@@ -246,5 +270,12 @@ const styles = StyleSheet.create({
     totalValue: { fontSize: 24, fontWeight: 'bold', color: '#f4511e' },
     checkoutBtn: { backgroundColor: '#4caf50', padding: 15, borderRadius: 8, alignItems: 'center' },
     disabledBtn: { backgroundColor: '#a5d6a7' },
-    checkoutText: { color: '#fff', fontSize: 18, fontWeight: 'bold' }
+    checkoutText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
+
+    alertOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
+    alertBox: { backgroundColor: '#fff', borderRadius: 16, padding: 30, width: '40%', maxWidth: 400, alignItems: 'center', elevation: 10 },
+    alertTitle: { fontSize: 22, fontWeight: 'bold', color: '#f44336', marginBottom: 8, textAlign: 'center' },
+    alertMsg: { fontSize: 16, color: '#555', textAlign: 'center', marginBottom: 24, lineHeight: 24 },
+    alertOkBtn: { backgroundColor: '#f4511e', paddingVertical: 12, paddingHorizontal: 50, borderRadius: 8 },
+    alertOkText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
 });

@@ -8,6 +8,7 @@ import ItemModal, { ItemData } from '../components/ItemModal';
 import ConfirmModal from '../components/ConfirmModal';
 import PrinterSettingsModal from '../components/PrinterSettingsModal';
 import { MaterialIcons } from '@expo/vector-icons';
+import { formatWeight } from '../utils/formatWeight';
 
 export default function SettingsScreen() {
     const { categories, items, addCategory, deleteCategory, addItem, updateItem, deleteItem } = useSettingsStore();
@@ -150,7 +151,7 @@ export default function SettingsScreen() {
                             <View style={styles.listItemLeft}>
                                 <Text style={styles.listText}>{item.name}</Text>
                                 <Text style={styles.listSubText}>
-                                    ₹{item.price} {item.type === 'qty' ? `/ ${item.base_quantity} નંગ (Qty)` : `/ ${item.base_quantity / 1000}kg`}
+                                    ₹{item.price} {item.type === 'qty' ? `/ ${item.base_quantity} નંગ (Qty)` : `/ ${formatWeight(item.base_quantity)}`}
                                 </Text>
                             </View>
                             <View style={styles.actionBtnsContainer}>

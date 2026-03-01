@@ -1,7 +1,8 @@
-import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Modal, useWindowDimensions } from 'react-native';
 import { useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { CartItem } from '../store/useCartStore';
+import { formatWeight } from '../utils/formatWeight';
 
 interface QuantityModalProps {
     visible: boolean;
@@ -13,6 +14,8 @@ interface QuantityModalProps {
 
 export default function QuantityModal({ visible, item, onClose, onUpdateQuantity, onRemoveItem }: QuantityModalProps) {
     const [isDecreaseMode, setIsDecreaseMode] = useState(false);
+    const { width } = useWindowDimensions();
+    const isSmall = width < 600;
 
     if (!item) return null;
 
@@ -21,8 +24,8 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
         const newQty = Math.max(0, item.quantity + delta);
         onUpdateQuantity(item.id, newQty);
     };
-    
-    const closeModal = ()=> {
+
+    const closeModal = () => {
         setIsDecreaseMode(false);
         onClose();
     }
@@ -39,7 +42,7 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
             onRequestClose={closeModal}
         >
             <View style={styles.overlay}>
-                <View style={styles.modalView}>
+                <View style={[styles.modalView, isSmall && { width: '90%', padding: 16 }]}>
                     {onRemoveItem && (
                         <TouchableOpacity
                             style={styles.deleteBtn}
@@ -52,36 +55,36 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
                         </TouchableOpacity>
                     )}
 
-                    <Text style={styles.title}>{item.name}</Text>
-                    <Text style={styles.basePrice}>
-                        ભાવ: ₹{item.price} {isQty ? `/ ${baseQty} નંગ (Qty)` : `/ ${baseQty / 1000}kg`}
+                    <Text style={[styles.title, isSmall && { fontSize: 20 }]}>{item.name}</Text>
+                    <Text style={[styles.basePrice, isSmall && { fontSize: 14 }]}>
+                        ભાવ: ₹{item.price} {isQty ? `/ ${baseQty} નંગ (Qty)` : `/ ${formatWeight(baseQty)}`}
                     </Text>
 
-                    <View style={styles.infoBox}>
+                    <View style={[styles.infoBox, isSmall && { padding: 10, marginBottom: 16 }]}>
                         <Text style={styles.currentQtyText}>
-                            {isQty ? 'નંગ:' : 'વજન:'} <Text style={styles.boldText}>{isQty ? item.quantity : `${item.quantity / 1000}kg`}</Text>
+                            {isQty ? 'નંગ:' : 'વજન:'} <Text style={styles.boldText}>{isQty ? item.quantity : formatWeight(item.quantity)}</Text>
                         </Text>
                         <Text style={styles.currentPriceText}>
                             કુલ: <Text style={styles.boldText}>₹{currentPrice.toFixed(2)}</Text>
                         </Text>
                     </View>
 
-                    <View style={styles.modeToggle}>
+                    <View style={[styles.modeToggle, isSmall && { marginBottom: 12 }]}>
                         <TouchableOpacity
                             style={[styles.modeBtn, !isDecreaseMode && styles.activeModeAdd]}
                             onPress={() => setIsDecreaseMode(false)}
                         >
-                            <Text style={[styles.modeBtnText, !isDecreaseMode && styles.activeModeText]}>ઉમેરો (+)</Text>
+                            <Text style={[styles.modeBtnText, !isDecreaseMode && styles.activeModeText, isSmall && { fontSize: 14 }]}>ઉમેરો (+)</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                             style={[styles.modeBtn, isDecreaseMode && styles.activeModeSub]}
                             onPress={() => setIsDecreaseMode(true)}
                         >
-                            <Text style={[styles.modeBtnText, isDecreaseMode && styles.activeModeText]}>ઘટાડો (-)</Text>
+                            <Text style={[styles.modeBtnText, isDecreaseMode && styles.activeModeText, isSmall && { fontSize: 14 }]}>ઘટાડો (-)</Text>
                         </TouchableOpacity>
                     </View>
 
-                    <View style={styles.actionGrid}>
+                    <View style={[styles.actionGrid, isSmall && { gap: 8, marginBottom: 16 }]}>
                         {isQty ? (
                             <>
                                 <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(1)}>
@@ -95,21 +98,28 @@ export default function QuantityModal({ visible, item, onClose, onUpdateQuantity
                                 </TouchableOpacity>
                             </>
                         ) : (
-                            <>
-                                <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(250)}>
-                                    <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 250g' : '+ 250g'}</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(500)}>
-                                    <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 500g' : '+ 500g'}</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(1000)}>
-                                    <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 1kg' : '+ 1kg'}</Text>
-                                </TouchableOpacity>
-                            </>
+                            <View style={[styles.weightGrid, isSmall && { gap: 8, marginBottom: 16 }]}>
+                                <View style={styles.weightRow}>
+                                    <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(100)}>
+                                        <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 100g' : '+ 100g'}</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(250)}>
+                                        <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 250g' : '+ 250g'}</Text>
+                                    </TouchableOpacity>
+                                </View>
+                                <View style={styles.weightRow}>
+                                    <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(500)}>
+                                        <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 500g' : '+ 500g'}</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity style={[styles.actionBtn, isDecreaseMode ? styles.btnSub : styles.btnAdd]} onPress={() => handleUpdate(1000)}>
+                                        <Text style={styles.actionBtnText}>{isDecreaseMode ? '- 1kg' : '+ 1kg'}</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
                         )}
                     </View>
 
-                    <TouchableOpacity style={styles.closeBtn} onPress={closeModal}>
+                    <TouchableOpacity style={[styles.closeBtn, isSmall && { paddingVertical: 10 }]} onPress={closeModal}>
                         <Text style={styles.closeBtnText}>બંધ કરો</Text>
                     </TouchableOpacity>
                 </View>
@@ -193,6 +203,8 @@ const styles = StyleSheet.create({
     btnAdd: { backgroundColor: '#e8f5e9', borderWidth: 1, borderColor: '#4caf50' },
     btnSub: { backgroundColor: '#ffebee', borderWidth: 1, borderColor: '#f44336' },
     actionBtnText: { fontSize: 18, fontWeight: 'bold', color: '#333' },
+    weightGrid: { width: '100%', gap: 12, marginBottom: 24 },
+    weightRow: { flexDirection: 'row', gap: 12 },
 
     closeBtn: {
         width: '100%',

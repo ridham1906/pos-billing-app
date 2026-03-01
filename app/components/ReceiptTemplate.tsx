@@ -1,6 +1,7 @@
 import React, { forwardRef } from 'react';
 import { View, Text, StyleSheet, PixelRatio } from 'react-native';
 import ViewShot from 'react-native-view-shot';
+import { formatWeight } from '../utils/formatWeight';
 
 export interface ReceiptData {
     cart: any[];
@@ -57,7 +58,7 @@ export const ReceiptTemplate = forwardRef<ViewShot, ReceiptTemplateProps>(({ dat
                             {cart.map((item, idx) => {
                                 const baseQty = item.base_quantity || (item.type === 'qty' ? 1 : 1000);
                                 const amount = (item.price / baseQty) * item.quantity;
-                                const qtyLabel = item.type === 'qty' ? `${item.quantity} નંગ` : `${(item.quantity / 1000).toFixed(2)}kg`;
+                                const qtyLabel = item.type === 'qty' ? `${item.quantity} નંગ` : formatWeight(item.quantity);
 
                                 const rate = item.price.toFixed(0);
 

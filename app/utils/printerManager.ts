@@ -5,6 +5,7 @@ const CONNECT_TIMEOUT = 1500;
 const WRITE_TIMEOUT = 2000;
 const RECONNECT_ATTEMPTS = 1;
 const RECONNECT_DELAY = 100;
+const ENSURE_ATTEMPTS = 2;
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
@@ -40,6 +41,43 @@ class PrinterManager {
 
     isConnected(): boolean {
         return this.status === 'connected' && this.socket !== null;
+    }
+
+    healthCheck(): boolean {
+        if (!this.socket) {
+            if (this.status === 'connected') this.setStatus('disconnected');
+            return false;
+        }
+        try {
+            const writable = !this.socket.destroyed;
+            if (!writable) {
+                this.destroySocket();
+                this.setStatus('disconnected');
+                return false;
+            }
+            return this.status === 'connected';
+        } catch (_) {
+            this.destroySocket();
+            this.setStatus('disconnected');
+            return false;
+        }
+    }
+
+    async ensureConnection(ip?: string, port?: number): Promise<boolean> {
+        const targetIp = ip || this.ip;
+        const targetPort = port || this.port;
+        if (!targetIp) return false;
+
+        if (this.healthCheck()) return true;
+
+        this.destroySocket();
+        for (let attempt = 1; attempt <= ENSURE_ATTEMPTS; attempt++) {
+            console.log(`[Printer] ensureConnection attempt ${attempt}/${ENSURE_ATTEMPTS}`);
+            const ok = await this.connect(targetIp, targetPort);
+            if (ok) return true;
+            if (attempt < ENSURE_ATTEMPTS) await this.delay(300 * attempt);
+        }
+        return false;
     }
 
     connect(ip: string, port: number = DEFAULT_PORT): Promise<boolean> {
@@ -85,7 +123,7 @@ class PrinterManager {
                 sock.on('close', () => {
                     console.log('[Printer] Socket closed');
                     this.socket = null;
-                    if (settled && this.status === 'connected') {
+                    if (this.status === 'connected') {
                         this.setStatus('disconnected');
                     }
                 });
