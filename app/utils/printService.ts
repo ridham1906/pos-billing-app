@@ -23,7 +23,11 @@ export const printReceipt = async (
             throw new Error("No image data provided from capture");
         }
 
-        const isConnected = printerManager.isConnected();
+        let isConnected = printerManager.isConnected();
+        if (!isConnected) {
+            console.log('[PrintService] Printer disconnected, attempting reconnect...');
+            isConnected = await printerManager.ensureConnection();
+        }
         console.log(`[PrintService] Printer connected: ${isConnected}`);
 
         if (isConnected) {

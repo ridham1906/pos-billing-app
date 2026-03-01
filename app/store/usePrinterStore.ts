@@ -21,6 +21,7 @@ interface PrinterState {
     connect: () => Promise<boolean>;
     disconnect: () => void;
     testPrint: () => Promise<boolean>;
+    autoConnect: () => Promise<'connected' | 'no_config' | 'failed'>;
 }
 
 export const initPrinterTable = () => {
@@ -51,7 +52,6 @@ export const usePrinterStore = create<PrinterState>((set, get) => {
                 );
                 if (row) {
                     set({ config: row });
-                    printerManager.connect(row.ip, row.port);
                 }
             } catch (e) {
                 console.warn('[PrinterStore] Failed to load config:', e);
@@ -130,6 +130,24 @@ export const usePrinterStore = create<PrinterState>((set, get) => {
                 Alert.alert('પ્રિન્ટર ભૂલ', 'ટેસ્ટ પ્રિન્ટ નિષ્ફળ. કૃપા કરીને પ્રિન્ટર ચાલુ છે કે નહિ તે ચકાસો.');
             }
             return success;
+        },
+
+        autoConnect: async () => {
+            let { config } = get();
+            if (!config) {
+                try {
+                    const row = db.getFirstSync<PrinterConfig>(
+                        'SELECT * FROM PrinterConfig ORDER BY id DESC LIMIT 1'
+                    );
+                    if (row) {
+                        set({ config: row });
+                        config = row;
+                    }
+                } catch (_) { }
+            }
+            if (!config) return 'no_config';
+            const ok = await printerManager.ensureConnection(config.ip, config.port);
+            return ok ? 'connected' : 'failed';
         },
     };
 });
